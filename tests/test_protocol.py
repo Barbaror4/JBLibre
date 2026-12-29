@@ -4,6 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from jblibre import Action, FLIP7_RS as P, PROFILES, ProtocolError, Session, flip7_profile, run
+from jblibre.protocol import ATSEntryError
 
 
 LOG = b"[battery:360] APP:1\r\nTX:01 03 14 02 00 0\r\n"
@@ -299,12 +300,42 @@ class ProtocolTests(unittest.TestCase):
 
     def test_manual_mode_never_types(self):
         d = Speaker()
-        with self.assertRaises(ProtocolError):
+        with self.assertRaises(ATSEntryError):
             d.execute(auto=False)
         self.assertFalse(d.writes)
         a = Speaker(False)
         a.execute(auto=False)
         self.assertEqual(a.commands, [P.check])
+
+    def test_manual_hint_only_before_audio_and_no_automatic_retry(self):
+        for stage in (P.query, P.entry, P.check):
+            with self.subTest(stage=stage):
+                d = Speaker()
+                d.frames[stage] = b""
+                with self.assertRaises(ATSEntryError):
+                    d.execute("bypass")
+                sequence = [P.query, P.entry, P.check]
+                self.assertEqual(d.commands, sequence[:sequence.index(stage)+1])
+                # The user supplies the missing manual entry and requests a check.
+                d.ats = True
+                d.frames[P.check] = P.version_reply
+                d.execute("check", auto=False)
+                self.assertEqual(d.commands[-1], P.check)
+                self.assertNotIn(P.toggle, d.commands)
+                self.assertNotIn(P.normal, d.commands)
+
+    def test_no_manual_hint_for_warnings_mismatches_or_audio_faults(self):
+        for stage, response in ((P.entry, b"water leak"), (P.entry, b"DFU mode"),
+                                (P.query, VER.replace(b"04", b"05")),
+                                (P.check, P.version_reply.replace(b"04", b"05")),
+                                (P.normal, b""), (P.toggle, b"")):
+            with self.subTest(stage=stage, response=response):
+                d = Speaker()
+                d.frames[stage] = response
+                with self.assertRaises(ProtocolError) as failure:
+                    d.execute("bypass")
+                self.assertNotIsInstance(failure.exception, ATSEntryError)
+                self.assertEqual(d.commands.count(stage), 1)
 
     def test_malformed_shell_version(self):
         for bad in (b"", VER.replace(b"04", b"05"), VER+VER, VER[:-1],

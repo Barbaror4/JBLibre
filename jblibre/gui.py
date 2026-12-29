@@ -5,6 +5,8 @@ import tkinter as tk
 from tkinter import ttk
 
 from . import Action, FLIP7_RS, PROFILES, flip7_profile, list_ports, run
+from .profiles import FLIP7_MANUAL_ATS
+from .protocol import ATSEntryError
 
 
 BG, CARD, FIELD = "#13131d", "#20202f", "#303044"
@@ -121,9 +123,9 @@ class App:
         name = self.profile.get().strip()
         return self.models[name] if name in self.models else flip7_profile(name)
 
-    def show(self, title, detail, color=INK):
+    def show(self, title, detail, color=INK, expand=False):
         self.status.configure(text=title, fg=color)
-        self.detail.configure(text=detail)
+        self.detail.configure(text=detail, height=0 if expand else 3)
 
     def reset(self, *_):
         if self.busy:
@@ -137,10 +139,9 @@ class App:
                 btn.configure(state="disabled")
             return
         self.rate.configure(text=f"{(model or FLIP7_RS).baud:,} baud  ·  8N1")
-        self.hint.configure(text=(
+        self.hint.configure(height=2 if self.auto.get() else 0, text=(
             "A check can enter factory mode and clear unfinished input. Use a dedicated adapter."
-            if self.auto.get() else
-            "Enter ATS first. On the RS, hold Bluetooth and both volume buttons for ten seconds while powered on."))
+            if self.auto.get() else FLIP7_MANUAL_ATS))
         if self.profile.get().strip() == ANY:
             self.show("Any version · Experimental",
                       "Unlisted builds are allowed. Check connection first. Matching replies are still required.", AMBER)
@@ -205,6 +206,10 @@ class App:
                 note = "  ·  Experimental" if experimental else ""
                 self.work.put((True, DONE[action], f"{route}  ·  {result.firmware}{note}\n{result.replies[-1]}",
                                AMBER if experimental else GREEN))
+            except ATSEntryError as exc:
+                step = (f"{FLIP7_MANUAL_ATS}\nUncheck Auto ATS, then click Check connection."
+                        if auto else "Check the port and wiring, then click Check connection.")
+                self.work.put((True, "ATS not verified · manual entry", f"{exc}\n{step}", AMBER, True))
             except Exception as exc:
                 self.work.put((True, "Stopped · state unknown", str(exc), AMBER))
 
@@ -213,8 +218,8 @@ class App:
 
     def finish(self):
         while not self.work.empty():
-            done, title, detail, color = self.work.get_nowait()
-            self.show(title, detail, color)
+            done, *message = self.work.get_nowait()
+            self.show(*message)
             if done:
                 self.root.after(500, lambda: self.lock(False))
                 return

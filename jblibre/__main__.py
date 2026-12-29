@@ -3,6 +3,8 @@ import argparse
 import sys
 
 from . import Action, PROFILES, ProtocolError, flip7_profile, list_ports, run
+from .profiles import FLIP7_MANUAL_ATS
+from .protocol import ATSEntryError
 
 
 def firmware_arg(value):
@@ -20,7 +22,8 @@ def main(argv=None):
                            help="Detect a listed Flip 7 RS build (default) or require one exact version.")
     selection.add_argument("--any-version", action="store_true",
                            help="Experimental. Allow unlisted versions with matching UART replies.")
-    parser.add_argument("--manual-ats", action="store_true", help="Skip shell entry, require ATS")
+    parser.add_argument("--manual-ats", action="store_true",
+                        help="Require an active ATS session. " + FLIP7_MANUAL_ATS)
     args = parser.parse_args(argv)
     profile = args.firmware or PROFILES.get(args.profile)
     if not args.action:
@@ -45,6 +48,12 @@ def main(argv=None):
             print(*result.replies, sep="\n")
     except (ProtocolError, ValueError, OSError) as exc:
         print(f"JBLibre stopped. {exc}", file=sys.stderr)
+        if isinstance(exc, ATSEntryError):
+            selection_flag = f" --firmware {profile.firmware}" if profile else " --any-version" if args.any_version else ""
+            print("Pause playback and set volume to minimum. Skip the buttons if ATS is already active.",
+                  FLIP7_MANUAL_ATS, "Verify ATS without changing audio.",
+                  f"python -m jblibre check --port {args.port} --manual-ats{selection_flag}",
+                  sep="\n", file=sys.stderr)
         return 1
     return 0
 

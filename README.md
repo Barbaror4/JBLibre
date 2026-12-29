@@ -2,7 +2,7 @@
 
 I built JBLibre to control DSP bypass on my **JBL Flip 7 RS** without flashing the speaker. I started with a USB-C plug from my scrap box, a modified CH341A and three wires. Now I can use the desktop app or press one button on a Blue Pill.
 
-**[Download JBLibre 0.3.0](https://github.com/Barbaror4/JBLibre/releases/tag/v0.3.0)** · [My full research write-up on USMI](https://usmi.mybb.ru/viewtopic.php?id=97#p4715) · [Report compatibility](https://github.com/Barbaror4/JBLibre/issues/new?template=compatibility.yml)
+**[Download JBLibre 0.3.1](https://github.com/Barbaror4/JBLibre/releases/tag/v0.3.1)** · [My full research write-up on USMI](https://usmi.mybb.ru/viewtopic.php?id=97#p4715) · [Report compatibility](https://github.com/Barbaror4/JBLibre/issues/new?template=compatibility.yml)
 
 ## Disclaimer
 
@@ -72,6 +72,17 @@ After setup, double-click **Start JBLibre.cmd**. For the installable Python pack
 | Toggle once | Send one toggle without a preliminary restore. The resulting state depends on the previous setting. |
 
 **An acknowledgment only confirms a request.** There is no DSP state readback. If a reply is lost, keep audio paused, check the connection and request **Restore normal**. Do not repeat a toggle to recover. Exiting JBLibre or unplugging the adapter sends no restore.
+
+## If Auto ATS fails
+
+On my **Flip 7 RS**, I can enter ATS with the speaker buttons. Keep playback paused at minimum volume. If you see a moisture warning, disconnect the lead. Let any firmware update finish before troubleshooting.
+
+1. Wait for the current attempt to stop. If the speaker might already be in ATS, skip the buttons and try the manual check in step 3 first.
+2. With the speaker **powered on in normal mode**, hold **Bluetooth + Volume Up (+) + Volume Down (−)** together for **about 10 seconds**, then release all three. Leave **Play** and **Power** alone.
+3. In the app, uncheck **Auto ATS** and click **Check connection**. In the CLI, use `python -m jblibre check --port COM53 --manual-ats` with your own port and firmware selection. Both checks verify the ATS version without changing audio.
+4. Wait for **ATS verified** and check the firmware version. If verification fails, check the port, plug orientation and UART wiring. If a sound command lost its reply, keep playback paused and request **Restore normal** after reconnecting. Never repeat a toggle to diagnose a missing reply.
+
+**Blue Pill** — After three quick flashes followed by **two or three slow flashes**, check the wiring and use the same button combination if the speaker is still in normal mode. Once the speaker is in ATS, tap PB0 once. **Test** gives four flashes after a version check. **Control** requests normal DSP and gives two flashes on acknowledgment.
 
 ## CLI and Python API
 

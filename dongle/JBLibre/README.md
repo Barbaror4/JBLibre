@@ -93,12 +93,20 @@ Each group starts with three quick flashes. Count only the **slower** flashes af
 | Slow flashes | Where the request stopped | What to check |
 |---|---|---|
 | 1 | Startup, initial listening or cancelled hold | Check for warnings, power, plug orientation and the button. If the error appears at power-up, check the board and clock selection. |
-| 2 | Normal shell, line clearing, version or key echo | Check the plug and UART wiring. V5 already attempted any eligible recovery. If the dongle is the only transmitter, a tap can request normal processing. Save a passive trace if the error repeats. |
+| 2 | Normal shell, line clearing, version or key echo | Check the plug and UART wiring. If the speaker is still in normal mode, try manual entry below. |
 | 3 | ATS entry marker or ATS version | Check TX/RX, speaker startup and firmware. Try the manual entry below if needed. |
 | 4 | Restore or bypass acknowledgment | The request might already have taken effect. Keep playback paused and tap once to restore. |
 | 5 | Unlisted build in default mode, placeholder code or conflicting replies | The dongle stopped before any sound request. Check the actual version with the Python app. |
 
-**Manual fallback.** Disconnect the speaker lead. Start the speaker normally and wait for startup to finish. Hold **Bluetooth + Volume Up + Volume Down** together for about 10 seconds and release. Leave Play and Power alone. Reconnect and tap. Set `autoEnterATS = false` to skip shell negotiation. With manual entry and `versionOnly = true`, the only outgoing request is the original version query.
+### If Auto ATS fails
+
+After **three quick flashes followed by two or three slow flashes**, check the wiring and wait for the dongle to finish. Keep playback paused at minimum volume. Stop and unplug if you see a moisture warning. Wait for any firmware update to finish.
+
+1. If the Flip 7 RS is already in ATS, skip to step 3. Otherwise disconnect the speaker lead and leave the speaker **on in normal mode**.
+2. Hold **Bluetooth + Volume Up (+) + Volume Down (−)** on the speaker together for **about 10 seconds**, then release all three. Leave **Play** and **Power** alone.
+3. Reconnect the lead if needed. **Tap PB0 once**. In **Test**, four flashes confirm a version reply with no audio request. In **Control**, the tap requests normal DSP and two flashes confirm acknowledgment. A long press in Control requests bypass.
+
+The standard sketch checks an existing ATS session without recompiling. To always skip shell entry, set `autoEnterATS = false` before uploading. With `versionOnly = true` and automatic entry disabled, the only outgoing request is the version query.
 
 **A lost reply can leave bypass active.** Keep playback paused. Check the plug, ATS mode and power, then tap to request normal in the control build. Never use a second hold to recover. Before unplugging, request normal and wait for two flashes. Removing power or the dongle sends no restore command. A silent disconnect can leave a stale LED indication.
 

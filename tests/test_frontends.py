@@ -7,7 +7,8 @@ from unittest.mock import patch
 
 from serial.tools.list_ports_common import ListPortInfo
 
-from jblibre import Action, FLIP7_RS, Result
+from jblibre import Action, FLIP7_RS, ProtocolError, Result
+from jblibre.protocol import ATSEntryError
 from jblibre.__main__ import main
 from jblibre.ports import Port, normalize_port, open_port, list_ports
 
@@ -72,6 +73,23 @@ class PortTests(unittest.TestCase):
             run.side_effect = OSError("disconnected")
             self.assertEqual(main(["normal", "-p", "COM101"]), 1)
             self.assertIn("disconnected", out.getvalue())
+
+    def test_cli_offers_only_a_manual_check_and_keeps_the_selection(self):
+        for flags, expected in [([], ""), (["--any-version"], " --any-version"),
+                                (["--profile", "flip7-rs"], " --firmware 0.7.0.4"),
+                                (["--firmware", "0.5.6.0"], " --firmware 0.5.6.0")]:
+            err = StringIO()
+            with patch("jblibre.__main__.run", side_effect=ATSEntryError("No marker")) as run, redirect_stderr(err):
+                self.assertEqual(main(["bypass", "-p", "COM112", *flags]), 1)
+            run.assert_called_once()
+            self.assertIn("Bluetooth + Volume Up + Volume Down", err.getvalue())
+            self.assertIn("10 seconds", err.getvalue())
+            self.assertEqual(err.getvalue().splitlines()[-1],
+                             "python -m jblibre check --port COM112 --manual-ats" + expected)
+        err = StringIO()
+        with patch("jblibre.__main__.run", side_effect=ProtocolError("Water warning")), redirect_stderr(err):
+            self.assertEqual(main(["check", "-p", "COM112"]), 1)
+        self.assertNotIn("Bluetooth", err.getvalue())
 
 
 class DesktopTests(unittest.TestCase):
@@ -175,6 +193,24 @@ class DesktopTests(unittest.TestCase):
             self.assertEqual(self.run.call_args.args, ("COM207", action))
             self.assertFalse(self.run.call_args.kwargs["auto_ats"])
             self.run.reset_mock()
+
+    def test_entry_failure_shows_manual_steps_without_resending(self):
+        self.run.side_effect = ATSEntryError("No factory ATS marker.")
+        self.app.buttons[Action.BYPASS].invoke()
+        end = time.monotonic() + 4
+        while self.app.busy and time.monotonic() < end:
+            self.root.update()
+            time.sleep(.01)
+        self.assertFalse(self.app.busy)
+        self.run.assert_called_once()
+        self.assertTrue(self.app.auto.get())
+        for text in ("No factory ATS marker", "Bluetooth + Volume Up + Volume Down",
+                     "10 seconds", "release", "Uncheck Auto ATS", "Check connection"):
+            self.assertIn(text, self.app.detail["text"])
+        self.assertEqual(int(self.app.detail["height"]), 0)  # Allow wrapping at high DPI.
+        self.app.auto_box.invoke()
+        self.assertIn("Bluetooth + Volume Up + Volume Down", self.app.hint["text"])
+        self.run.assert_called_once()
 
 
 if __name__ == "__main__":

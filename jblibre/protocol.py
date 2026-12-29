@@ -23,6 +23,10 @@ class ProtocolError(RuntimeError):
     """The exchange stopped. Never automatically retry a sound command."""
 
 
+class ATSEntryError(ProtocolError):
+    """Console entry or ATS verification failed before any audio command."""
+
+
 class _BackgroundBurst(Exception):
     """Discard the pending line, or recheck the completed read-only query."""
 
@@ -92,7 +96,7 @@ class Session:
                 if now - last >= quiet:
                     return bytes(data)
         if until is not None and not until(data):
-            raise ProtocolError("No factory ATS marker. The key will not be repeated.")
+            raise ATSEntryError("No factory ATS marker. The key will not be repeated.")
         raise ProtocolError("UART did not go quiet before the timeout.")
 
     def _write(self, command, *, paced=False):
@@ -143,17 +147,17 @@ class Session:
             silent = 0
             before, erased, after = reply.partition(b"\b \b")
             if not self._logs_only(before) or not self._logs_only(after):
-                raise ProtocolError("Unexpected line editor reply. Enter was withheld.")
+                raise ATSEntryError("Unexpected line editor reply. Enter was withheld.")
             if erased:
                 budget -= 1
                 if budget < 0:
-                    raise ProtocolError("Pending text exceeds the supported line length.")
+                    raise ATSEntryError("Pending text exceeds the supported line length.")
             if before or after:
                 obscured += 1
                 if obscured > 2:
-                    raise ProtocolError("Background logs obscured the empty-line check.")
+                    raise ATSEntryError("Background logs obscured the empty-line check.")
         if exact and budget:
-            raise ProtocolError("The pending command was not fully erased. Enter was withheld.")
+            raise ATSEntryError("The pending command was not fully erased. Enter was withheld.")
 
     def _interrupted(self, data, command):
         # A partial echo can only be discarded. Never join text across a log.
@@ -183,7 +187,7 @@ class Session:
             if lines and all(self._log(line) or self._possible_log(line) for line in lines):
                 raise _BackgroundBurst
         if not self._interrupted(data, command):
-            raise ProtocolError("Unrecognized console echo. Enter was withheld.")
+            raise ATSEntryError("Unrecognized console echo. Enter was withheld.")
         return False
 
     def _identify(self, code: bytes):
@@ -216,7 +220,7 @@ class Session:
             if not line:
                 continue
             if i == len(lines) - 1:
-                raise ProtocolError("Incomplete shell reply. No factory key sent.")
+                raise ATSEntryError("Incomplete shell reply. No factory key sent.")
             version = VERSION_LINE.fullmatch(line)
             if i and version:
                 codes.append(version[1])
@@ -224,9 +228,9 @@ class Session:
                 if codes and self._possible_log(line):
                     collision = True
                     continue
-                raise ProtocolError("Unexpected shell response. No factory key sent.")
+                raise ATSEntryError("Unexpected shell response. No factory key sent.")
         if len(codes) != 1:
-            raise ProtocolError("No unique, complete firmware version. No factory key sent.")
+            raise ATSEntryError("No unique, complete firmware version. No factory key sent.")
         self._identify(codes[0])
         if collision:
             raise _BackgroundBurst
@@ -255,12 +259,12 @@ class Session:
             except _BackgroundBurst:
                 exact = True
             if failed in retried:
-                raise ProtocolError("Repeated interruption. No further requests sent.")
+                raise ATSEntryError("Repeated interruption. No further requests sent.")
             retried.add(failed)
             self.progress("Clearing unfinished input")
             late = self._read(.080, .080, 1)
             if not self._logs_only(late):
-                raise ProtocolError("Unexpected text during line recovery.")
+                raise ATSEntryError("Unexpected text during line recovery.")
 
     def _version(self):
         self.progress("Verifying ATS version")
@@ -272,7 +276,7 @@ class Session:
         data = self._read(.900 if auto else .250, .060, 4)
         entered = False
         if data and not auto:
-            raise ProtocolError("Serial traffic detected. Enter ATS manually or enable Auto ATS.")
+            raise ATSEntryError("Serial traffic detected. Wait for ATS to go quiet.")
         if data and not self.p.has_marker(data) and not self._has_log(data):
             # Opening a port mid-line can leave just the tail of a log.
             data += self._read(.900, .060, 1.5)
@@ -299,7 +303,7 @@ class Session:
         if frame:
             self._identify(frame[1])
         if not frame or self.pinned is None:
-            raise ProtocolError("No exact ATS version reply. Check the selected port and mode.")
+            raise ATSEntryError("No exact ATS version reply. Check the selected port and mode.")
         return entered, answer
 
     def execute(self, action: Action, *, auto_ats=True) -> Result:

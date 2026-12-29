@@ -53,6 +53,9 @@ class Profile:
         return self.marker in data
 
 
+FLIP7_MANUAL_ATS = ("With the speaker on in normal mode, hold Bluetooth + Volume Up + Volume Down "
+                    "together for 10 seconds, then release.")
+
 FLIP7_RS = Profile(
     key="flip7-rs", model="Flip 7 RS", firmware="0.7.0.4", baud=3_000_000,
     version_code=b"00070004",
