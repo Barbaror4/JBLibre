@@ -1,77 +1,103 @@
-# JBLibre
+# JBLibre · DSP bypass for the JBL Flip 7 RS
 
-I built JBLibre to control DSP bypass on my **JBL Flip 7 RS** without flashing the speaker. I started with a USB-C plug from my scrap box, a modified CH341A and three wires. Now I can use the desktop app or press one button on a Blue Pill.
+I built JBLibre to switch my **JBL Flip 7 RS** between normal audio and DSP bypass without flashing the speaker. Three wires on a salvaged USB-C plug carry UART to a Python desktop app, a command-line tool or a one-button STM32 Blue Pill dongle.
 
-**[Download JBLibre 0.3.1](https://github.com/Barbaror4/JBLibre/releases/tag/v0.3.1)** · [My full research write-up on USMI](https://usmi.mybb.ru/viewtopic.php?id=97#p4715) · [Report compatibility](https://github.com/Barbaror4/JBLibre/issues/new?template=compatibility.yml)
+**[Latest release](https://github.com/Barbaror4/JBLibre/releases/latest)** · [Choose a download](#downloads) · [Wiring](#my-usb-c-lead) · [Manual ATS entry](#if-auto-ats-fails) · [My research on USMI](https://usmi.mybb.ru/viewtopic.php?id=97#p4715)
+
+<p align="center">
+  <img src="docs/lead/flip7-rs.png" width="30%" alt="My purple JBL Flip 7 RS with the salvaged USB-C plug connected">
+  <img src="docs/lead/pad-side.png" width="30%" alt="Four-pad face of the plug I used to break out UART">
+  <img src="docs/desktop.png" width="28.6%" alt="JBLibre desktop app with firmware detection, serial port, Auto ATS and DSP controls">
+</p>
+
+I tested **Python 0.3.0** and the **v5.3 Control dongle** on one **Flip 7 RS** running stock **0.7.0.4**. The [0.3.1 update](https://github.com/Barbaror4/JBLibre/releases/tag/v0.3.1) adds manual ATS guidance. I tested those prompts offline.
 
 ## Disclaimer
 
-> **Use at your own risk. Bypass can damage the drivers.** I tested **Python 0.3.0 and the v5.3 Control dongle on one Flip 7 RS running stock 0.7.0.4**. I haven't established a safe playback level. I provide this software without warranty.
+> [!WARNING]
+> **Bypass can damage the drivers.** Pause playback and set volume to minimum before switching. I haven't established a safe playback level or verified that bypass protects against excessive woofer travel (Xmax) or overheating. Avoid high levels and bass sweeps.
 >
-> **Woofer travel and heat.** I found per-band limiters in the shorter S10 path, but I couldn't verify that they keep the woofer within its excursion limit (Xmax). Both output bands change. I haven't verified thermal protection on the hardware. Pause playback and set volume to minimum before switching. Avoid high levels and bass sweeps in bypass.
->
-> **After a restart or lost reply, treat the audio state as unknown.** The controller caches the requested path. A success reply can arrive without confirming what the DSP applied. I haven't confirmed that the flag gets stuck across a reboot. Keep playback paused, reconnect and request **Restore normal** or tap once. Wait for acknowledgment before unplugging. Closing the app or disconnecting the lead sends no restore.
+> **After a restart or a lost reply, assume the sound mode is unknown.** Keep playback paused, reconnect and choose **Restore normal** or tap the Control dongle once. Wait for acknowledgment before unplugging. Closing the app or unplugging the lead sends no restore command.
+
+## Downloads
+
+You'll need a **custom USB-C UART lead**. A regular charging or data cable won't expose the speaker's serial console. Pick one controller and start with a version check.
+
+| Download | What to do first |
+| --- | --- |
+| [USB-C photo guide](https://github.com/Barbaror4/JBLibre/releases/download/v0.3.1/JBLibre-USB-C-Guide-0.3.1.zip) | Extract the ZIP. Open `index.html` in the guide folder to identify TX, RX and ground. |
+| [Python 0.3.1 ZIP](https://github.com/Barbaror4/JBLibre/releases/download/v0.3.1/JBLibre-Python-0.3.1.zip) | For PC control, follow [desktop setup](#desktop-app) and click **Check connection**. |
+| [STM32 Test v5.3](https://github.com/Barbaror4/JBLibre/releases/download/v0.3.1/JBLibre-Dongle-v5.3-Flip7RS-Test.zip) | Verify the Blue Pill connection. Four flashes confirm the version reply. This sketch sends no audio commands. |
+| [STM32 Control v5.3](https://github.com/Barbaror4/JBLibre/releases/download/v0.3.1/JBLibre-Dongle-v5.3-Flip7RS-Control.zip) | Tap to request normal processing. Hold for 2–3 seconds and release to request bypass. |
+
+The [release page](https://github.com/Barbaror4/JBLibre/releases/latest) also has the Python wheel and SHA-256 checksums. The two Arduino ZIPs contain the same filenames. Extract them into separate folders.
+
+## Does the JBL Flip 7 still have LFM?
+
+**LFM** is community shorthand for *Low Frequency Mode*. On my stock RS, **Bluetooth + Volume Down** just lowered the volume. I found a separate bypass command in the speaker's factory test mode (ATS). JBLibre uses that command. Entering ATS alone doesn't switch the audio path.
+
+I heard stronger bass in bypass. I haven't compared it acoustically with LFM on older Flips. In the S10 path I examined, the DSP still splits the signal at 2.5 kHz and applies a limiter to each band. **Both the woofer and tweeter paths change.** Those limiters don't establish a safe excursion limit.
+
+The controller caches the requested mode. A success reply confirms the handler ran. It can't tell me which path the DSP applied, or whether the cached flag survives a restart. [Read the full investigation on USMI](https://usmi.mybb.ru/viewtopic.php?id=97#p4715).
 
 ## Compatibility
 
-One sketch covers all five catalogued builds. I added **Any version** so I can try unlisted Flip 7 RS firmware without typing a version number or rebuilding. Both tools read a fresh reply on each action.
+| Speaker and firmware | Evidence |
+| --- | --- |
+| Flip 7 RS · **0.7.0.4** | I verified two-way UART, automatic ATS entry, bypass and restore on my speaker. |
+| Flip 7 RS · 0.7.1.2, 0.7.2.0, 0.7.6.0, 0.7.8.1 | Experimental profiles. I inspected firmware packages and compared application code for 0.7.2.0. No hardware tests on these builds. |
+| Other RS firmware | **Any version** is experimental. Both controllers still require a complete, consistent version reply. |
+| Other Flip 7 revisions, Charge, Xtreme and Boombox | Unverified. A shared ATS2875H processor doesn't establish the same pinout, voltage or commands. |
 
-**0.7.1.2, 0.7.2.0, 0.7.6.0 and 0.7.8.1 are experimental.** I haven't tested them on hardware. Auto-detection checks the version only. It can't identify the board revision or prove the pinout. See [what I found in the firmware](docs/compatibility.md). JBLibre is independent of JBL and Harman.
+Automatic detection reads the firmware version on every action. It can't identify the board revision. See the [firmware comparison](docs/compatibility.md) for the evidence behind each profile.
 
-For another model, please share existing observations through the [compatibility form](https://github.com/Barbaror4/JBLibre/issues/new?template=compatibility.yml). Don't assume a Charge, Xtreme, Boombox or another Flip revision uses my wiring. Leave out serial numbers, Bluetooth addresses and raw logs.
-
-## License
-
-I released the code and documentation under the [MIT License](LICENSE). My [bench photos and video](MEDIA.md) are separate. Please use your own photos or ask before redistributing mine.
+**Tried another build?** [Report compatibility](https://github.com/Barbaror4/JBLibre/issues/new?template=compatibility.yml) with the model, firmware, adapter, plug orientation, UART voltage and result. Please omit serial numbers, Bluetooth addresses, private logs and firmware files.
 
 ## My USB-C lead
 
-<p>
-  <img src="docs/lead/flip7-rs.png" width="32%" alt="My purple Flip 7 RS with the exposed plug inserted">
-  <img src="docs/lead/component-side.png" width="32%" alt="Close-up of the component side of my plug">
-  <img src="docs/lead/pad-side.png" width="32%" alt="The opposite face, with four large pads and the speaker at the top">
-</p>
+I salvaged a USB-C plug and found two-way UART in one orientation. I measured about **3.11 V** on both signal candidates. Readable logs identified speaker TX. A valid version reply confirmed the return path. The metal shell on my plug was isolated from ground.
 
-The third photo matches the drawing. I counted the twelve thin tails from the left, with the plug pointing up. **D2 and D11 are my labels for the two candidate positions on this plug.** I got two-way communication in one orientation. I haven't traced the other orientation or verified the same layout on another RS. Check continuity and isolation on your own unplugged lead first.
+![Flip 7 RS USB-C UART wiring for a 3.3 V serial adapter or STM32 Blue Pill](docs/lead/TypeC.svg)
 
-![USB-C connector and the three UART wires to either controller](docs/lead/TypeC.svg)
+With the plug pointing up and the [four-pad face](docs/lead/pad-side.png) toward me, I counted the twelve thin tails from the left. **D2 and D11 are my labels for this plug.** Compare the [component side](docs/lead/component-side.png) and check continuity and isolation on your unplugged lead. I haven't verified the opposite orientation or another RS board.
 
-I measured around 3.11 V on both candidates. Readable logs identified speaker TX. A valid answer to the version query confirmed the return path. The metal shell on my plug didn't connect to ground.
+| Speaker | USB-to-UART adapter | STM32 Blue Pill |
+| --- | --- | --- |
+| TX · D2 on my plug | RXD | PA10 |
+| RX · D11 on my plug | TXD through 1 kΩ | PA9 through 1 kΩ |
+| GND · large pad marked G | GND | GND |
 
-**Interactive photo guide** · Extract the ZIP and open [docs/lead/index.html](docs/lead/index.html) in a browser to highlight TX, RX or GND individually. The guide runs offline.
+The [offline photo guide](#downloads) lets you highlight each wire. If you cloned this repository, open [the local guide](docs/lead/index.html) in your browser.
 
 ## Before connecting
 
-- Use only the verified Flip 7 RS lead, with one active transmitter. Leave the speaker on battery. Do not attach VCC, VBUS or charging power. Stop and unplug if there is any moisture warning.
-- The desktop app needs a **3.3 V UART** adapter that supports **3,000,000 baud, 8N1**. Connect common ground, speaker TX to adapter RX, and adapter TX through one 1 kΩ series resistor to speaker RX. A series resistor does not convert 5 V logic. This requires a purpose-wired plug. A standard USB cable does not expose a serial port.
-- Pause playback and set the volume to minimum. Bypass can change driver loading. Excursion and thermal protection have not been verified in this mode. No safe playback level has been established.
-- Close PuTTY and other serial clients. Auto ATS can erase unfinished console input and enter factory mode even during a connection check. Use only a dedicated port. The app cannot identify your speaker from the USB adapter.
+- Keep the speaker on battery and the Blue Pill separately powered. Leave VCC, VBUS and charging disconnected. Stop and unplug if the speaker reports moisture. Wait for any firmware update to finish.
+- Use **one transmitter**. For the PC, I used a modified 3.3 V CH341A at **3,000,000 baud, 8N1**. A 1 kΩ series resistor doesn't convert 5 V logic.
+- Pause playback and set volume to minimum. Close PuTTY and other serial clients. Use a dedicated port. **Auto ATS** can clear pending console input and enter factory mode even during a connection check.
 
 ## Desktop app
 
-<img src="docs/desktop.png" width="395" alt="JBLibre desktop controls with an example adapter and Auto ATS enabled">
-
-Extract the **Python** ZIP from the release, or use this repository. With Python 3.10 or newer and Tk installed, run these commands in the extracted folder on Windows.
+Extract the Python ZIP or open the repository. On Windows, install Python 3.10 or newer with Tk, then run these commands in the folder containing `Start JBLibre.cmd`.
 
 ```powershell
 py -3 -m pip install pyserial
 py -3 -m jblibre
 ```
 
-After setup, double-click **Start JBLibre.cmd**. For the installable Python package, install the release wheel with pip or run `python -m pip install .` from the repository. The installed commands are `jblibre` and `jblibre-gui`.
+Next time, double-click **Start JBLibre.cmd**. To install the CLI and desktop launchers, install the release wheel with pip or run `python -m pip install .` from the repository. The installed commands are `jblibre` and `jblibre-gui`.
 
-1. Start the speaker normally. Leave the STM32 disconnected when using the PC adapter. **Auto-detect firmware** accepts five listed builds. To require one specific build, select it or type a version with four single decimal digits. For an unknown version, select **Any version · Experimental** at the bottom of the list.
-2. Select the port or type its name, including high-numbered ports such as `COM112`. **Refresh** lists ports without opening them. A single matching CH341A may be suggested. Check the selection yourself.
-3. Leave **Auto ATS** checked for normal boot. **Check connection** verifies firmware and can enter ATS without sending a sound command. Clear Auto ATS to require an already active factory session.
-4. Check the detected version in the result. Each action repeats detection and closes the port afterward. Any version skips the build list and still requires a complete eight-digit hexadecimal code. Placeholder values, missing replies and inconsistent versions stop the exchange before any audio request.
+1. Start the speaker normally. Leave the STM32 disconnected. Select your adapter or type the port, such as `COM112`. **Refresh** lists ports without opening them. Confirm any suggested adapter.
+2. Leave **Auto-detect firmware** selected for the five listed builds. To pin a build, select it or type a version such as `0.7.0.4`. For an unlisted build, choose **Any version · Experimental**.
+3. Leave **Auto ATS** checked and click **Check connection**. This can enter ATS and verify the version without changing audio. If entry fails, use [manual ATS entry](#if-auto-ats-fails).
+4. Check the reported version before choosing an action. Each action opens the port, verifies the firmware and closes the port afterward. Missing, inconsistent or placeholder version replies stop the request.
 
-| Action | Request |
+| Control | What it sends |
 | --- | --- |
-| Request bypass | Request normal, wait for acknowledgment, then toggle once. |
-| Restore normal | Request normal processing. The speaker can remain in factory ATS. |
-| Toggle once | Send one toggle without a preliminary restore. The resulting state depends on the previous setting. |
+| **Request bypass** | Requests normal processing first, waits for acknowledgment, then toggles once. |
+| **Restore normal** | Requests normal processing. The speaker can stay in ATS. |
+| **Toggle once** | Flips the cached setting once. The result depends on the previous state. |
 
-**An acknowledgment only confirms a request.** There is no DSP state readback. If a reply is lost, keep audio paused, check the connection and request **Restore normal**. Do not repeat a toggle to recover. Exiting JBLibre or unplugging the adapter sends no restore.
+**Never repeat a toggle to recover from a missing reply.** With playback paused, reconnect and request **Restore normal**.
 
 ## If Auto ATS fails
 
@@ -110,10 +136,24 @@ print(result.firmware, result.entered_ats, result.replies)
 
 ## STM32 dongle v5.3
 
-For **Any version**, leave the JBL unplugged and hold PB0 as you power up or reset the Blue Pill. Release when the LED lights after two seconds, before five seconds. Five quick idle flashes confirm the selection. The gesture sends nothing. Reset without holding PB0 to restore the default list.
+I used a **Blue Pill STM32F103CBT6** with an 8 MHz crystal, a button on PB0 and an LED on PB1. See the [Arduino IDE setup](dongle/JBLibre/README.md) and [button and LED schematic](dongle/JBLibre/Wiring.svg). Disconnect the speaker before uploading to the Blue Pill.
 
-See the [button and LED schematic](dongle/JBLibre/Wiring.svg) and [Arduino guide](dongle/JBLibre/README.md). Upload to the Blue Pill with the speaker unplugged. No firmware selection or header edits are needed. The **Test** ZIP verifies ATS only. In **Control**, hold the button for two to three seconds and release to request bypass. Tap to request normal. Two flashes indicate an acknowledgment for normal processing. Three quick flashes followed by five slow ones indicate an unlisted or conflicting firmware version.
+| Edition | Gesture | LED after the action |
+| --- | --- | --- |
+| Test | Tap once | Four flashes confirm the ATS version. |
+| Control | Tap once | Two flashes acknowledge normal processing. |
+| Control | Hold 2–3 seconds and release | A steady light acknowledges the bypass request. |
+
+If you see three quick flashes, count the slower flashes that follow. **Two or three slow flashes** point to the console or ATS check. See [manual ATS entry](#if-auto-ats-fails). **Five slow flashes** indicate an unlisted, invalid or conflicting version. See the [fault guide](dongle/JBLibre/README.md#reading-a-fault).
+
+For **Any version**, leave the JBL unplugged and hold PB0 as you power up or reset the Blue Pill. Release when the LED lights after two seconds, before five seconds. Five quick idle flashes confirm the selection. The gesture sends nothing. Reset without holding PB0 to restore the default list.
 
 ## Development
 
 The [development notes](docs/development.md) cover offline tests and how to add a separately verified profile. Do not submit firmware, private captures, device identifiers or unredacted serial logs.
+
+## License
+
+I released the code and documentation under the [MIT License](LICENSE), without warranty. Use JBLibre at your own risk. I retain separate rights to my [bench photos and video](MEDIA.md). Please ask before redistributing them.
+
+JBLibre is an independent project by [Barbaror4](https://github.com/Barbaror4). I have no affiliation with JBL or Harman.
