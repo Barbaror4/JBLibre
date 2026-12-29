@@ -18,12 +18,14 @@ def main(argv=None):
     selection.add_argument("--profile", choices=["auto", *PROFILES], default="auto")
     selection.add_argument("--firmware", type=firmware_arg, metavar="auto|A.B.C.D",
                            help="Detect a listed Flip 7 RS build (default) or require one exact version.")
+    selection.add_argument("--any-version", action="store_true",
+                           help="Experimental. Allow unlisted versions with matching UART replies.")
     parser.add_argument("--manual-ats", action="store_true", help="Skip shell entry, require ATS")
     args = parser.parse_args(argv)
     profile = args.firmware or PROFILES.get(args.profile)
     if not args.action:
         from .gui import main as gui
-        return gui(port=args.port, profile=profile, auto_ats=not args.manual_ats)
+        return gui(port=args.port, profile=profile, auto_ats=not args.manual_ats, any_version=args.any_version)
     if args.action != "ports" and not args.port:
         parser.error("Select one port with --port. Use 'jblibre ports' to list adapters.")
     try:
@@ -31,11 +33,13 @@ def main(argv=None):
             for port in list_ports():
                 print(port.device, port.description, sep="\t")
         else:
-            if profile is None:
+            if args.any_version:
+                print("Experimental Any version mode. Firmware list disabled.", file=sys.stderr)
+            elif profile is None:
                 print("Detecting Flip 7 RS firmware. Builds other than 0.7.0.4 are experimental.", file=sys.stderr)
             elif profile.experimental:
                 print(f"Experimental firmware {profile.firmware}. Not verified on hardware.", file=sys.stderr)
-            result = run(args.port, args.action, profile=profile,
+            result = run(args.port, args.action, profile=profile, any_version=args.any_version,
                          auto_ats=not args.manual_ats, progress=lambda s: print(s, file=sys.stderr))
             print(f"Verified firmware {result.firmware}", file=sys.stderr)
             print(*result.replies, sep="\n")

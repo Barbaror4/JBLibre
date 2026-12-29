@@ -63,6 +63,12 @@ class PortTests(unittest.TestCase):
                 self.assertIsNone(run.call_args.kwargs["profile"])
             self.assertEqual(main(["check", "-p", "COM101", "--firmware", "0.7.2.0"]), 0)
             self.assertEqual(run.call_args.kwargs["profile"].firmware, "0.7.2.0")
+            self.assertFalse(run.call_args.kwargs["any_version"])
+            self.assertEqual(main(["check", "-p", "COM101", "--any-version"]), 0)
+            self.assertTrue(run.call_args.kwargs["any_version"])
+            self.assertIsNone(run.call_args.kwargs["profile"])
+            with self.assertRaises(SystemExit):
+                main(["check", "-p", "COM101", "--any-version", "--firmware", "0.7.0.4"])
             run.side_effect = OSError("disconnected")
             self.assertEqual(main(["normal", "-p", "COM101"]), 1)
             self.assertIn("disconnected", out.getvalue())
@@ -135,6 +141,22 @@ class DesktopTests(unittest.TestCase):
         self.assertIsNone(self.app.selected_profile())
         self.assertIn("0.7.8.1", self.app.detail["text"])
         self.assertIn("Experimental", self.app.detail["text"])
+
+    def test_any_version_is_optional(self):
+        self.app.profile.set(self.gui.ANY)
+        self.assertIn("Experimental", self.app.status["text"])
+        self.run.assert_not_called()
+        self.run.return_value = Result(Action.CHECK, "0.8.0.0", False, ("ACK",))
+        self.app.buttons[Action.CHECK].invoke()
+        end = time.monotonic() + 4
+        while self.app.busy and time.monotonic() < end:
+            self.root.update()
+            time.sleep(.01)
+        self.assertTrue(self.run.call_args.kwargs["any_version"])
+        self.assertIn("0.8.0.0", self.app.detail["text"])
+        self.app.profile.set(self.gui.AUTO)
+        self.assertIsNone(self.app.selected_profile())
+        self.assertIn("Ready",self.app.status["text"])
 
     def test_double_click_and_manual_override(self):
         self.app.device.set("COM207")

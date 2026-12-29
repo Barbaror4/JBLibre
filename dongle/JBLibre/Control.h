@@ -13,9 +13,17 @@ class Flip7Control {
   Result result() const { return last; }
   Fault fault() const { return reason; }
   bool busy() const { return phase != Phase::Idle; }
+  bool anyVersion() const { return console.firmware.anyVersion; }
 
   template<class Link>
   void tick(uint32_t now, bool down, Link &port) {
+    // Only a hold already in progress at power-up can opt in. Consume the
+    // release so selecting a policy never requests ATS or changes audio.
+    if (firstSample) {
+      firstSample = false;
+      bootHold = down;
+      bootAt = now;
+    }
     if (phase == Phase::Console) {
       const auto state = console.poll(now, port);
       if (state == ConsoleEntry::Status::Failed) finish(now, Result::Error);
@@ -95,6 +103,17 @@ class Flip7Control {
     }
 
     // A held button at boot or across a transaction cannot start another one.
+    if (bootHold) {
+      if (down) {
+        if (now - bootAt >= 5000) bootExpired = true;
+        return;
+      }
+      bootHold = false;
+      console.firmware.anyVersion = !bootExpired && now - bootAt >= 2000 && now - bootAt < 5000;
+      raw = false;
+      changed = ended = now;
+      return;
+    }
     if (down != raw) {
       raw = down;
       changed = now;
@@ -139,6 +158,8 @@ class Flip7Control {
   }
   bool led(uint32_t now) const {
     if (busy()) return now % 160 < 80;
+    if (bootHold && last != Result::Error)
+      return !bootExpired && now - bootAt >= 2000 && now - bootAt < 5000;
     if (pressed) {
       const uint32_t held = now - pressedAt;
       if (held >= 6000) return errorLed(now);
@@ -149,7 +170,7 @@ class Flip7Control {
       case Result::NormalAck: return pulses(now, 2);
       case Result::VersionOK: return pulses(now, 4);
       case Result::Error: return errorLed(now - ended, reason);
-      default: return now % 2000 < 350;
+      default: return anyVersion() ? pulses(now, 5) : now % 2000 < 350;
     }
   }
 
@@ -159,6 +180,8 @@ class Flip7Control {
   const bool checkOnly, autoEnter;
   ConsoleEntry console;
   bool raw = true, armed = false, pressed = false, wantBypass = false;
+  bool firstSample = true, bootHold = false, bootExpired = false;
+  uint32_t bootAt = 0;
   uint32_t changed = 0, pressedAt = 0, started = 0, received = 0, ended = 0;
   Phase phase = Phase::Idle;
   Result last = Result::Unknown;
@@ -172,7 +195,9 @@ class Flip7Control {
 
   bool matchByte(int c) {
     if (phase != Phase::Version || reply[pos] != '#') return c == reply[pos];
-    if (c < '0' || c > '9' || atsLength >= sizeof(atsCode)-1) return false;
+    if (c >= 'A' && c <= 'F') c += 'a' - 'A';
+    if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) || atsLength >= sizeof(atsCode)-1)
+      return false;
     atsCode[atsLength++] = static_cast<char>(c);
     return true;
   }

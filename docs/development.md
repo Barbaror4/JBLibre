@@ -19,6 +19,10 @@ An already quiet port receives a version query. A bare echo alone cannot authori
 
 ## Offline checks
 
+I use `any_version=True` without a profile to try an unlisted build. The dongle has the same opt-in through PB0 at power-up. Both expect eight hexadecimal digits, reject all-zero or all-F placeholders and still check for matching replies. Unlisted examples in tests are synthetic. They do not establish that the builds exist.
+
+I replayed the 84-byte and 24-byte bursts at the 4, 14 and 22 ms gaps observed in my v5.2 test. The live capture kept sizes and timing only, so I used simulated payloads. Recognized diagnostics can surround a complete echo. A complete but unfamiliar telemetry line can only trigger a restart of the shell check. After a full unsubmitted echo, recovery requires the exact number of erase replies and two silent probes. A submitted key or DSP request is never retried automatically.
+
 Run these from the repository root after installing pySerial. The desktop tests use a hidden Tk window and mock adapters. Without a display, those tests skip. The protocol tests have a simulated clock and separate input and echo buffers.
 
 ```sh

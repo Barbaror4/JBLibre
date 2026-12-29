@@ -1,10 +1,23 @@
-# JBLibre v5.2 · Flip 7 RS
+# JBLibre v5.3 · Flip 7 RS
 
-I tested v5 on my Flip 7 RS with stock 0.7.0.4. In v5.2 I added automatic firmware detection. I have tested the new code offline and still need to try it on the speaker.
+I tested v5.3 Control on my Flip 7 RS with stock 0.7.0.4. After seeing background traffic during failed v5.2 attempts, I added recovery for more interruptions during one button action. I haven't measured a first-try success rate.
+
+> **Use at your own risk.** I haven't verified excursion or thermal protection in bypass. Keep playback paused at minimum volume while switching. A reply confirms a request. After a lost reply or restart, treat the DSP state as unknown and tap once to request normal processing before disconnecting.
 
 **Upload once per edition.** The same sketch recognizes 0.7.0.4 plus four experimental builds, 0.7.1.2, 0.7.2.0, 0.7.6.0 and 0.7.8.1. I haven't tried those four on hardware. No header changes or per-speaker builds are needed.
 
-I read the version on every button action. In normal mode the dongle checks the shell version before entering ATS and requires the same build again in ATS. When the speaker is already in ATS, the dongle uses its fresh ATS reply directly. An unknown or conflicting version stops the action before any sound request.
+I read the version on every button action. In normal mode the dongle checks the shell version before entering ATS and requires the same build again in ATS. When the speaker is already in ATS, the dongle uses its fresh ATS reply directly.
+
+## Trying an unlisted version
+
+I leave the five-build list enabled by default. Both editions include **Any version** for testing an older or newer Flip 7 RS without knowing its version number. No recompilation is needed.
+
+1. Leave the JBL lead unplugged. Hold **PB0** as you power up or reset the Blue Pill.
+2. Keep holding until the LED lights after about two seconds. **Release while lit, before five seconds.** Five quick flashes repeating every two seconds indicate Any version at idle. A single idle blink means the default list is active.
+3. Connect the three-wire lead. Use the Test edition first. A fresh tap checks the version and may enter ATS. The power-up gesture itself sends nothing.
+4. To return to the default, unplug the lead and restart the Blue Pill with PB0 released. The mode lasts only until reset.
+
+Any version skips the list. It still requires a complete eight-digit hexadecimal version reply, excludes all-zero and all-F placeholders, and rejects mismatches. A valid reply tells me the UART exchange worked. I still need to establish whether the audio commands behave the same on that build.
 
 The factory message moved from line 455 to 464 between two builds I compared. The parser accepts one to five digits, case and spacing changes, known console prompts and bare version lines. Try the Test edition first.
 
@@ -18,7 +31,7 @@ V5 paces the shell text and can clear a previous attempt's unfinished line, incl
 
 **Physical v4 check on one RS.** Two taps stopped at the normal console. A tap after a fresh JBL boot entered ATS and received the normal-processing acknowledgment. With ATS active, a hold received the bypass acknowledgment and a separate tap received the normal-processing acknowledgment. Entry remains intermittent. Playback stayed paused. No DSP state or audio measurement was made.
 
-**Upgrading an older dongle.** Disconnect the JBL while programming the STM32. Check the v5.2 label on the first line of the new sketch. Wiring and button timing are unchanged. If a fault repeats, keep the speaker paused and record the LED for eight seconds so both groups of flashes are visible.
+**Upgrading an older dongle.** Disconnect the JBL while programming the STM32. Check the v5.3 label on the first line of the new sketch. The wiring and ordinary tap and hold gestures are unchanged. If a fault repeats, keep the speaker paused and record the LED for eight seconds so both groups of flashes are visible.
 
 ## My plug and controller
 
@@ -66,7 +79,8 @@ See the [STM32duino upload guide](https://github.com/stm32duino/Arduino_Core_STM
 
 | LED after the transaction | Meaning |
 |---|---|
-| One flash every two seconds | No current acknowledgment, including after unsolicited UART traffic |
+| One flash every two seconds | Idle with the default firmware list |
+| Five quick flashes every two seconds | Idle in Any version mode |
 | Two flashes | Normal processing request acknowledged |
 | Steady on | Bypass toggle acknowledged after a normal request |
 | Three quick flashes, pause, then slower flashes | Error or cancelled hold. Count the slower flashes below. Treat the sound mode as unknown. |
@@ -82,7 +96,7 @@ Each group starts with three quick flashes. Count only the **slower** flashes af
 | 2 | Normal shell, line clearing, version or key echo | Check the plug and UART wiring. V5 already attempted any eligible recovery. If the dongle is the only transmitter, a tap can request normal processing. Save a passive trace if the error repeats. |
 | 3 | ATS entry marker or ATS version | Check TX/RX, speaker startup and firmware. Try the manual entry below if needed. |
 | 4 | Restore or bypass acknowledgment | The request might already have taken effect. Keep playback paused and tap once to restore. |
-| 5 | Unlisted firmware or two different version replies | The dongle stopped before any sound request. Check the actual version with the Python app. |
+| 5 | Unlisted build in default mode, placeholder code or conflicting replies | The dongle stopped before any sound request. Check the actual version with the Python app. |
 
 **Manual fallback.** Disconnect the speaker lead. Start the speaker normally and wait for startup to finish. Hold **Bluetooth + Volume Up + Volume Down** together for about 10 seconds and release. Leave Play and Power alone. Reconnect and tap. Set `autoEnterATS = false` to skip shell negotiation. With manual entry and `versionOnly = true`, the only outgoing request is the original version query.
 
@@ -96,6 +110,6 @@ The [STM32F103CB pin table](https://www.st.com/resource/en/datasheet/stm32f103cb
 
 1. After release, listen for fresh JBL console messages. Normally 900 ms of silence selects the direct ATS version check. An acknowledgment less than 15 seconds old with no intervening traffic shortens this to 250 ms. Manual entry always uses 250 ms. If the normal shell only echoes the ATS probe, wait for recognizable logs before switching to the shell. An echo alone cannot enable DSP commands.
 2. After a recognized normal log and a 45 ms gap, check the line using backspace. The RS ignores it on an empty line. Require two consecutive silent probes of 20 ms each. Each edit must return exactly `08 20 08`. Wait at least 6 ms between acknowledged erasures. A complete background log can precede or follow that reply. Recheck after quiet up to twice if logs obscure the check. The limit is the unfinished line's length when known, otherwise 18 acknowledged erasures. The next probe can erase one additional character and stop the transaction on an overlong line. Keep the UART dedicated to the dongle.
-3. Type `user get_ver` with an 80 µs gap between characters. Require its exact uninterrupted echo and 18 ms of quiet before sending CR. If recognized logs directly surround that echo, require complete log lines and 45 ms of quiet. Read one complete version line and match its eight digits against the supported builds, then type `app input 0x40001f` with the same pacing and echo rule. If either echo is lost, truncated or interrupted before CR, allow one recovery per line type during the same gesture. After 80 ms of quiet, check the line again, require the same firmware version and then wait 80 ms before retyping the key. Discard split echoes. Unrecognized text, a malformed erasure or a second interruption of the same line type stops the attempt.
+3. Type `user get_ver` with an 80 µs gap between characters. Require its exact uninterrupted echo and 18 ms of quiet before sending CR. If recognized logs surround the echo, require complete lines and 45 ms of quiet. Check one version line, then type `app input 0x40001f` with the same pacing and echo rule. A partial echo or a complete but unfamiliar diagnostic after the echo or version can trigger one recovery per line type. Wait for 80 ms of quiet. For a fully echoed, unsubmitted command require an erase acknowledgment for every character. Check for a blank line and obtain a matching version before retyping the key. A malformed erasure, conflicting version or repeated interruption stops the request.
 4. Wait for the full factory entry message, 250 ms of quiet and a new complete ATS version exchange. Missing logs, a busy console or a blocked key event can prevent entry. Neither the echo nor the log authorizes an audio request.
 5. In the control build, a tap requests `TL_EXIT_SPK_BYPASS`. Because `TL_SPK_BYPASS` toggles the setting, a hold first requests normal, waits for its exact success reply and then sends the toggle once. ATS commands remain contiguous with no terminator. ATS replies must end with CRLF followed by 70 ms of quiet. The sketch never retries a submitted key or an audio request. It sends no flash commands.

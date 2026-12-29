@@ -61,12 +61,13 @@ FLIP7_RS = Profile(
     marker_format=FACTORY,
     log_prefixes=(b"TX:01 ", b"RX:04 ", b"[battery:", b"[logic_mcu",
                   b"[_logic_mcu", b"[ls8a10049t:", b"[hm_flip7",
-                  b"sgm41513 ", b"[sgm41513"),
+                  b"sgm41513 ", b"[sgm41513", b"<ct-i>", b"<md>pcm:", b"<md>playback:",
+                  b"ntc_adc=", b"=>  v_ntc2=", b"le_afh_map: "),
     check=b"TL_DUT_SW_VER", normal=b"TL_EXIT_SPK_BYPASS", toggle=b"TL_SPK_BYPASS",
 )
 
 # Values are source-line numbers in the log, not firmware identifiers.
-# None means the build has only been inspected at the package level.
+# None means the diagnostic line is unknown.
 FLIP7_LINES = {"0.7.0.4": 455, "0.7.1.2": None, "0.7.2.0": 464,
                "0.7.6.0": None, "0.7.8.1": None}
 

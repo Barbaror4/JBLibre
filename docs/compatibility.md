@@ -1,10 +1,10 @@
 # Flip 7 firmware compatibility
 
-**I tested v5 on my Flip 7 RS running stock 0.7.0.4.** I haven't tested any other firmware on hardware. The v5.2 dongle and Python 0.2.0 have passed offline tests. Both automatically recognize all five builds below. You can leave the speaker on its existing firmware.
+**I tested the v5.3 Control dongle and Python 0.3.0 on my Flip 7 RS running stock 0.7.0.4.** That's one unit and one firmware. I haven't tested any other build on hardware. Both tools recognize the five versions below by default. You can leave the speaker on its existing firmware.
 
 | Speaker firmware | Saved catalog channel | Build suffix | Expected UART code | Evidence |
 | --- | --- | --- | --- | --- |
-| 0.7.0.4 | Portable release | 2605251814 | `00070004` | I tested v5 and captured UART replies |
+| 0.7.0.4 | Portable release | 2605251814 | `00070004` | I tested Python 0.3.0 and v5.3 Control |
 | 0.7.1.2 | One development | 2607031957 | `00070102` | Package only |
 | 0.7.2.0 | Portable staging | 2607311443 | `00070200` | Static application comparison only |
 | 0.7.6.0 | One release | 2611042032 | `00070600` | Package only |
@@ -35,8 +35,8 @@ The GPIO values describe software configuration. They do not verify physical USB
 ## Trying an experimental build
 
 1. Check your exact model, board revision, lead and installed version. Use just one UART transmitter. Keep playback paused at minimum volume.
-2. In the app, leave **Auto-detect firmware** selected. The CLI also defaults to automatic detection. To restrict the app to a particular build, use a named profile or `--firmware 0.7.2.0`. Automatic mode stops on an unlisted version. Only the Python app offers a manual override for an exact four-part build, with one decimal digit per part. This assumes the same protocol and is experimental.
+2. Leave **Auto-detect firmware** selected for the five listed builds. For another build, choose **Any version** in the app or pass `--any-version` on the CLI. On the Blue Pill, hold PB0 at power-up and release while lit between two and five seconds. Five quick idle flashes confirm Any version. The app also offers a manual override for an exact four-part build, with one decimal digit per part.
 3. Try **Check connection** or the Arduino **Test** edition first. Both can change factory mode and clear pending input. Neither sends a DSP command. Stop on a moisture or update warning.
-4. A disagreement stops the exchange before any sound request. Three quick flashes and five slow flashes mean I received an unlisted build or inconsistent versions. If firmware suppresses the factory message, the automatic sequence cannot verify entry. If already in ATS, use the app's manual ATS mode for a version-only check. Version detection still works in that mode.
+4. Any version accepts unlisted codes using the same eight-hex-digit format. Three quick flashes followed by five slow flashes indicate an unlisted build in default mode, an invalid placeholder or conflicting versions. If firmware suppresses the factory message, the automatic sequence cannot verify entry. If already in ATS, use the app's manual ATS mode for a version-only check. Version detection still works in that mode.
 
 A successful check on a new build verifies that exchange alone. Report the revision, version, adapter, mode and which actions were acknowledged. Redact identifiers. No live audio protection measurements are available.

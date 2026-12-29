@@ -11,12 +11,13 @@ BG, CARD, FIELD = "#13131d", "#20202f", "#303044"
 INK, SOFT, LILAC, GREEN, AMBER = "#f8f8ff", "#c0bfd3", "#bfa6ff", "#69e3bd", "#ffcb83"
 FONT = "Segoe UI"
 AUTO = "Flip 7 RS  /  Auto-detect firmware"
+ANY = "Flip 7 RS  /  Any version  ·  Experimental"
 DONE = {Action.CHECK: "ATS verified", Action.NORMAL: "Normal request acknowledged",
         Action.BYPASS: "Bypass request acknowledged", Action.TOGGLE: "Toggle acknowledged"}
 
 
 class App:
-    def __init__(self, root, port=None, profile=None, auto_ats=True):
+    def __init__(self, root, port=None, profile=None, auto_ats=True, any_version=False):
         self.root = root
         root.title("JBLibre  ·  DSP control")
         root.configure(bg=BG, padx=24, pady=20)
@@ -26,9 +27,9 @@ class App:
         self.ports = {}
         self.buttons = {}
         self.device = tk.StringVar(value=port or "")
-        self.profile = tk.StringVar(value=profile.name if profile else AUTO)
+        self.profile = tk.StringVar(value=profile.name if profile else ANY if any_version else AUTO)
         self.auto = tk.BooleanVar(value=auto_ats)
-        self.models = {AUTO: None, **{p.name: p for p in PROFILES.values()}}
+        self.models = {AUTO: None, **{p.name: p for p in PROFILES.values()}, ANY: None}
         if profile:
             self.models[profile.name] = profile
         style = ttk.Style(root)
@@ -140,7 +141,10 @@ class App:
             "A check can enter factory mode and clear unfinished input. Use a dedicated adapter."
             if self.auto.get() else
             "Enter ATS first. On the RS, hold Bluetooth and both volume buttons for ten seconds while powered on."))
-        if model is None and self.selected():
+        if self.profile.get().strip() == ANY:
+            self.show("Any version · Experimental",
+                      "Unlisted builds are allowed. Check connection first. Matching replies are still required.", AMBER)
+        elif model is None and self.selected():
             self.show("Ready to detect firmware",
                       "Each action checks the speaker version. I tested v5 on 0.7.0.4. Other versions are experimental.")
         elif model and model.experimental:
@@ -188,15 +192,16 @@ class App:
             self.reset()
             return
         port, auto = self.selected(), self.auto.get()
+        any_version = self.profile.get().strip() == ANY
         self.lock(True)
         self.show("Opening serial port", "Waiting for the speaker…")
 
         def worker():
             try:
-                result = run(port, action, profile=profile, auto_ats=auto,
+                result = run(port, action, profile=profile, auto_ats=auto, any_version=any_version,
                              progress=lambda s: self.work.put((False, s, "Waiting for the speaker…", LILAC)))
                 route = "Entered ATS" if result.entered_ats else "ATS verified"
-                experimental = result.firmware != FLIP7_RS.firmware
+                experimental = any_version or result.firmware != FLIP7_RS.firmware
                 note = "  ·  Experimental" if experimental else ""
                 self.work.put((True, DONE[action], f"{route}  ·  {result.firmware}{note}\n{result.replies[-1]}",
                                AMBER if experimental else GREEN))
@@ -220,7 +225,7 @@ class App:
             self.root.destroy()
 
 
-def main(*, port=None, profile=None, auto_ats=True):
+def main(*, port=None, profile=None, auto_ats=True, any_version=False):
     root = tk.Tk()
-    App(root, port, profile, auto_ats)
+    App(root, port, profile, auto_ats, any_version)
     root.mainloop()

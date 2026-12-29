@@ -46,6 +46,7 @@ class ConsoleEntry {
     confirmBlank = true;
     if (!pending) pending = 18;
     retriedQuery = retriedKey = false;
+    exactErase = false;
     blankRetries = 0;
     return send(now, port, Stage::Blank, "\b") == Status::Waiting;
   }
@@ -54,7 +55,7 @@ class ConsoleEntry {
   Status poll(uint32_t now, Link &port) {
     const uint32_t limit = stage == Stage::Enter ? 4000U :
                            stage == Stage::Version ? 1500U :
-                           stage == Stage::Interrupted ? 1000U : 250U;
+                           stage == Stage::Interrupted || stage == Stage::Collision ? 1000U : 250U;
     if (now - started >= limit) return Status::Failed;
     for (unsigned i = 0; i < 64; ++i) {
       int c = port.read();
@@ -83,6 +84,8 @@ class ConsoleEntry {
         if (!lineByte(c, true)) return Status::Failed;
       } else if (stage == Stage::Interrupted) {
         if (!discardByte(c)) return Status::Failed;
+      } else if (stage == Stage::Collision) {
+        if (!lineByte(c, false)) return Status::Failed;
       } else if (!expected[used] || (!used && (lineLen || !strchr(expected, c)))) {
         // A complete RS log can precede or follow an exact echo without
         // a leading newline. Validate it and extend the quiet window.
@@ -94,6 +97,17 @@ class ConsoleEntry {
       } else {
         ++used;
       }
+    }
+    if (collision && stage != Stage::Collision) {
+      // Never submit a line after an unfamiliar diagnostic. Only the
+      // read-only query can be resubmitted, never a committed key.
+      bool &retried = stage == Stage::Key ? retriedKey : retriedQuery;
+      if (retried) return Status::Failed;
+      retried = confirmBlank = true;
+      exactErase = true;
+      stage = Stage::Collision;
+      started = now;
+      collision = false;
     }
     switch (stage) {
       case Stage::Blank:
@@ -115,9 +129,15 @@ class ConsoleEntry {
             confirmBlank = false;
             return send(now, port, Stage::Blank, "\b");
           }
+          if (exactErase && pending) return Status::Failed;
+          exactErase = false;
           pending = 0;
           return send(now, port, Stage::Query, "user get_ver");
         }
+        break;
+      case Stage::Collision:
+        if (!lineLen && now - received >= 80)
+          return send(now, port, Stage::Blank, "\b");
         break;
       case Stage::Interrupted:
         if ((!inLog || completeLog) && !lineLen && now - received >= 80)
@@ -208,12 +228,13 @@ class ConsoleEntry {
                    "ls8a10049t", "hm_flip7", "shell> "};
   Match warnings[7] = {"waterleak", "usbwaterstatusis1", "warningactiveis1",
                        "wanringactiveis1", "dfumode", "otarunning", "keydisableinota"};
-  enum class Stage { Blank, Query, Interrupted, Version, Key, Enter };
+  enum class Stage { Blank, Query, Interrupted, Version, Key, Collision, Enter };
   Stage stage = Stage::Blank;
   uint32_t started = 0, received = 0;
   uint8_t used = 0, pending = 0;
   bool sawLog = false, sawMarker = false, versionOK = false;
   bool retriedQuery = false, retriedKey = false, confirmBlank = false;
+  bool collision = false, exactErase = false;
   char line[192] = {};
   uint8_t lineLen = 0, blankRetries = 0;
   bool inLog = false, completeLog = false, boundary = false;
@@ -276,30 +297,44 @@ class ConsoleEntry {
       p = spaces(p+3);
       if (versionOK || *p != '=') return false;
       p = spaces(p+1);
-      if (strspn(p, "0123456789") != 8 || *spaces(p+8) || !firmware.accept(p)) return false;
+      if (strspn(p, "0123456789abcdef") != 8 || *spaces(p+8) || !firmware.accept(p)) return false;
       versionOK = true;
       return true;
     }
     if (allowVersion && !*p) return true;
     static const char *const prefixes[] = {
       "tx:01 ", "rx:04 ", "[battery:", "[logic_mcu", "[_logic_mcu",
-      "[ls8a10049t:", "[hm_flip7", "sgm41513 ", "[sgm41513"
+      "[ls8a10049t:", "[hm_flip7", "sgm41513 ", "[sgm41513",
+      "<ct-i>", "<md>pcm:", "<md>playback:", "ntc_adc=", "=>  v_ntc2=", "le_afh_map: "
     };
-    if (strstr(p,"shell>") || strstr(p,"uart:~$")) return false;
+    if (strstr(p,"shell>") || strstr(p,"uart:~$") || strstr(p,"user get_ver") ||
+        strstr(p,"app input") || strstr(p,"tl_") || strstr(p,"factory ats") ||
+        strstr(p,"fail") || strstr(p,"error") || strstr(p,"warning") || strstr(p,"drop key"))
+      return false;
     for (const char *v = strstr(p,"ver"); v; v = strstr(v+3,"ver"))
       if (*spaces(v+3) == '=') return false;
     for (const char *prefix : prefixes) {
       const size_t n = strlen(prefix);
-      if (!strncmp(p, prefix, n) && p[n]) {
+      if (!strncmp(p, prefix, n)) {
+        if (!p[n]) return false;
         completeLog = true;
         return true;
       }
+    }
+    // A complete printable telemetry-like line can trigger cleanup, but
+    // cannot count as recognized traffic, a command echo or a version.
+    const bool echoed = (stage == Stage::Query || stage == Stage::Key) && !expected[used];
+    if ((echoed || (stage == Stage::Version && versionOK) || stage == Stage::Collision)
+        && strpbrk(p,"0123456789") && strpbrk(p," :=") && strlen(p) >= 6) {
+      if (stage != Stage::Collision) collision = true;
+      return true;
     }
     return false;
   }
 
   template<class Link>
   Status send(uint32_t now, Link &port, Stage next, const char *bytes) {
+    collision = false;
     stage = next;
     started = received = now;
     used = 0;

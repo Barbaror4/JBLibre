@@ -11,10 +11,13 @@ __all__ = ["Action", "FLIP7_RS", "PROFILES", "Profile", "ProtocolError",
 
 
 def run(port: str, action: str | Action = Action.CHECK, *, profile: Profile | None = None,
-        auto_ats: bool = True, progress: Callable[[str], None] = lambda _: None) -> Result:
+        auto_ats: bool = True, any_version: bool = False,
+        progress: Callable[[str], None] = lambda _: None) -> Result:
     """Detect a known Flip 7 build per action, or require an explicit profile."""
     request = Action(action)
     if not isinstance(auto_ats, bool):
         raise ValueError("auto_ats must be True or False")
+    if not isinstance(any_version, bool) or (any_version and profile is not None):
+        raise ValueError("Any version requires a boolean and no pinned profile.")
     with closing(open_port(port, (profile or FLIP7_RS).baud)) as connection:
-        return Session(connection, profile, progress).execute(request, auto_ats=auto_ats)
+        return Session(connection, profile, progress, any_version=any_version).execute(request, auto_ats=auto_ats)

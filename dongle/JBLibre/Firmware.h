@@ -6,25 +6,25 @@
 // These are exact wire codes. Only 0.7.0.4 has been tested on a speaker.
 class Flip7Firmware {
  public:
-  void reset() { selected = nullptr; rejected = false; }
+  void reset() { selected[0] = 0; rejected = false; }
   bool mismatch() const { return rejected; }
+  bool anyVersion = false; // boot selection, never persisted
 
   // Call only after checking the surrounding frame and field length.
   bool accept(const char *code) {
     static constexpr char builds[][9] = {
         "00070004", "00070102", "00070200", "00070600", "00070801"
     };
-    for (const auto &build : builds) {
-      if (!strncmp(build, code, 8) && (!selected || selected == build)) {
-        selected = build;
-        return true;
-      }
-    }
-    rejected = true;
-    return false;
+    bool listed = false;
+    for (const auto &build : builds) if (!strncmp(build, code, 8)) listed = true;
+    if ((!listed && !anyVersion) || !strncmp(code, "00000000", 8) ||
+        !strncmp(code, "ffffffff", 8) || (selected[0] && strncmp(selected, code, 8)))
+      rejected = true;
+    if (!rejected) memcpy(selected, code, 8);
+    return !rejected;
   }
 
  private:
-  const char *selected = nullptr;
+  char selected[9] = {};
   bool rejected = false;
 };

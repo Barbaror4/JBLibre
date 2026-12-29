@@ -1,0 +1,82 @@
+name: Speaker compatibility report
+description: Share results for one speaker, firmware build and controller.
+title: "[Compatibility] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping me document what works. Share existing observations. No new tests are required.
+        Please omit serial numbers, QR codes, Bluetooth addresses, private logs and firmware files.
+        A shared processor does not establish a compatible pinout or voltage.
+  - type: input
+    id: model
+    attributes:
+      label: Speaker model and hardware revision
+      placeholder: Flip 7 RS, or give the model and mark revision unknown
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Stock firmware version
+      description: Enter the version shown by the app or speaker, or write unknown.
+      placeholder: 0.7.0.4
+    validations:
+      required: true
+  - type: input
+    id: controller
+    attributes:
+      label: JBLibre version and controller
+      description: Include the edition, board or serial adapter, baud rate and operating system if applicable.
+      placeholder: v5.3 Control, Blue Pill F103CB, 8 MHz, 3 Mbaud
+    validations:
+      required: true
+  - type: textarea
+    id: wiring
+    attributes:
+      label: Plug orientation and wiring
+      description: Describe the visible face, how you counted pads, TX, RX, ground and any series resistor. Say which details you verified.
+    validations:
+      required: true
+  - type: input
+    id: levels
+    attributes:
+      label: UART voltage
+      description: Include the ground reference and adapter logic level. Write unmeasured where appropriate.
+      placeholder: Speaker TX idle 3.11 V relative to GND, adapter 3.3 V
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Firmware selection
+      options:
+        - Auto-detect
+        - Exact profile
+        - Any version
+        - Unknown or earlier release
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Furthest confirmed step
+      options:
+        - No serial output
+        - Readable normal logs
+        - Shell version received
+        - ATS entry message
+        - ATS version received
+        - Normal processing acknowledged
+        - Bypass acknowledged
+        - Bypass and subsequent restore acknowledged
+        - Other or untested
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened?
+      description: Include starting mode, first-try results, number of attempts, LED pattern, any warnings and whether you requested normal processing afterward. Distinguish acknowledgments from audible changes.
+    validations:
+      required: true

@@ -1,5 +1,5 @@
 """One user request on an already-open serial transport. No persistent DSP state."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
 import re
 import time
@@ -9,6 +9,7 @@ from .profiles import FLIP7_BY_CODE, FLIP7_RS, Profile, display_version
 
 PROMPT = re.compile(rb"^(?:shell>|uart:~\$)[ \t]*", re.I)
 VERSION_LINE = re.compile(rb"ver[ \t]*=[ \t]*([0-9a-f]{8})", re.I)
+CONSOLE_TEXT = re.compile(rb"ver\s*=|shell>|uart:~\$|user get_ver|app input|tl_|factory ats|fail|error|warning|drop key")
 
 
 class Action(str, Enum):
@@ -20,6 +21,10 @@ class Action(str, Enum):
 
 class ProtocolError(RuntimeError):
     """The exchange stopped. Never automatically retry a sound command."""
+
+
+class _BackgroundBurst(Exception):
+    """Discard the pending line, or recheck the completed read-only query."""
 
 
 @dataclass(frozen=True)
@@ -34,7 +39,10 @@ class Session:
     """Synchronous transport adapter. The caller owns the port and closes it."""
 
     def __init__(self, port, profile: Profile | None = None, progress: Callable[[str], None] = lambda _: None,
-                 *, clock=time):
+                 *, clock=time, any_version=False):
+        if not isinstance(any_version, bool) or (any_version and profile is not None):
+            raise ValueError("Any version requires a boolean and no pinned profile.")
+        self.any_version = any_version
         self.port = port
         self.requested = profile
         self.pinned = profile
@@ -104,8 +112,15 @@ class Session:
     def _log(self, line):
         line = line.strip(b" \t").replace(b"\t", b" ").lower()
         return (len(line) <= 191 and all(32 <= b <= 126 for b in line)
-                and not re.search(rb"ver\s*=|shell>|uart:~\$", line)
+                and not CONSOLE_TEXT.search(line)
                 and any(line.startswith(p.lower()) and len(line) > len(p) for p in self.p.log_prefixes))
+
+    def _possible_log(self, line):
+        # Unfamiliar telemetry can trigger a discard, never permission for CR.
+        line = line.strip(b" \t").replace(b"\t", b" ").lower()
+        return (6 <= len(line) <= 191 and all(32 <= b <= 126 for b in line)
+                and not CONSOLE_TEXT.search(line) and re.search(rb"[0-9]", line)
+                and re.search(rb"[ :=]", line))
 
     def _has_log(self, data):
         return any(self._log(line) for line in re.split(rb"[\r\n]+", data)[:-1])
@@ -116,7 +131,7 @@ class Session:
         lines = [line for line in re.split(rb"[\r\n]+", data) if line]
         return data.endswith((b"\n", b"\r")) and bool(lines) and all(map(self._log, lines))
 
-    def _blank(self, budget):
+    def _blank(self, budget, *, exact=False):
         # Erase only on the dedicated, recognized console. Never use CR to clear a line.
         silent = obscured = 0
         while silent < 2:
@@ -137,6 +152,8 @@ class Session:
                 obscured += 1
                 if obscured > 2:
                     raise ProtocolError("Background logs obscured the empty-line check.")
+        if exact and budget:
+            raise ProtocolError("The pending command was not fully erased. Enter was withheld.")
 
     def _interrupted(self, data, command):
         # A partial echo can only be discarded. Never join text across a log.
@@ -161,6 +178,10 @@ class Session:
         before, found, after = data.partition(command)
         if found and self._logs_only(before) and self._logs_only(after):
             return True
+        if found and self._logs_only(before) and after.endswith((b"\r", b"\n")):
+            lines = [line for line in re.split(rb"[\r\n]+", after) if line]
+            if lines and all(self._log(line) or self._possible_log(line) for line in lines):
+                raise _BackgroundBurst
         if not self._interrupted(data, command):
             raise ProtocolError("Unrecognized console echo. Enter was withheld.")
         return False
@@ -169,11 +190,14 @@ class Session:
         # Use the first complete reply for this action. Retries and the ATS
         # handoff must agree, even if the second version is also supported.
         if self.pinned is not None:
-            if code != self.pinned.version_code:
+            if code.lower() != self.pinned.version_code.lower():
                 raise ProtocolError(f"Firmware mismatch. Expected {self.pinned.firmware}, "
                                     f"received {display_version(code)}. No audio request sent.")
             return
         build = FLIP7_BY_CODE.get(code)
+        if build is None and self.any_version and code.lower() not in (b"00000000", b"ffffffff"):
+            build = replace(FLIP7_RS, key="flip7-rs-unlisted", firmware=display_version(code),
+                            version_code=code, experimental=True)
         if build is None:
             raise ProtocolError(f"Unlisted firmware {display_version(code)}. "
                                 "Automatic detection stopped before any audio request.")
@@ -186,6 +210,7 @@ class Session:
         data = self._read(1.5, .060, 1.7)
         lines = re.split(rb"[\r\n]+", data)
         codes = []
+        collision = False
         for i, raw in enumerate(lines):
             line = PROMPT.sub(b"", raw.strip(b" \t"))
             if not line:
@@ -196,30 +221,42 @@ class Session:
             if i and version:
                 codes.append(version[1])
             elif not self._log(line):
+                if codes and self._possible_log(line):
+                    collision = True
+                    continue
                 raise ProtocolError("Unexpected shell response. No factory key sent.")
         if len(codes) != 1:
             raise ProtocolError("No unique, complete firmware version. No factory key sent.")
         self._identify(codes[0])
+        if collision:
+            raise _BackgroundBurst
 
     def _enter(self, budget):
         retried = set()
+        exact = False
         while True:
             self.progress("Checking the console line")
-            self._blank(budget)
+            self._blank(budget, exact=exact)
+            exact = False
             self.progress("Checking stock firmware")
             failed = self.p.query
-            if self._echo(self.p.query):
-                self._shell_version()
-                self.progress("Entering factory ATS")
-                failed = self.p.entry
-                if self._echo(self.p.entry):
-                    self._write(b"\r")
-                    self._read(4, .250, 4, until=self.p.has_marker)
-                    return
-            if failed in retried:
-                raise ProtocolError("Repeated incomplete echo. Enter was withheld.")
-            retried.add(failed)
             budget = len(failed)
+            try:
+                if self._echo(self.p.query):
+                    budget = 0  # The version query is submitted, the editor is empty.
+                    self._shell_version()
+                    self.progress("Entering factory ATS")
+                    failed = self.p.entry
+                    budget = len(failed)
+                    if self._echo(self.p.entry):
+                        self._write(b"\r")
+                        self._read(4, .250, 4, until=self.p.has_marker)
+                        return
+            except _BackgroundBurst:
+                exact = True
+            if failed in retried:
+                raise ProtocolError("Repeated interruption. No further requests sent.")
+            retried.add(failed)
             self.progress("Clearing unfinished input")
             late = self._read(.080, .080, 1)
             if not self._logs_only(late):
@@ -261,7 +298,7 @@ class Session:
         frame = re.fullmatch(re.escape(self.p.check) + rb"=BT:([0-9a-fA-F]{8})\r\n", answer)
         if frame:
             self._identify(frame[1])
-        if self.pinned is None or answer != self.pinned.version_reply:
+        if not frame or self.pinned is None:
             raise ProtocolError("No exact ATS version reply. Check the selected port and mode.")
         return entered, answer
 

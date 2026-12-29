@@ -26,25 +26,26 @@ def archive(name, files):
 
 def main():
     OUT.mkdir(exist_ok=True)
+    notices = {name: (ROOT / name).read_bytes() for name in ("LICENSE", "MEDIA.md")}
     guide = {"docs/lead/" + n: (ROOT / "docs" / "lead" / n).read_bytes() for n in LEAD}
-    archive("JBLibre-USB-C-Guide-0.2.0", {"JBLibre-Guide/" + Path(k).name: v for k, v in guide.items()})
+    archive("JBLibre-USB-C-Guide-0.3.0", {"JBLibre-Guide/" + Path(k).name: v for k, v in (guide | notices).items()})
     desktop = {"jblibre/" + n: (ROOT / "jblibre" / n).read_bytes() for n in PYTHON}
-    desktop.update(guide)
+    desktop.update(guide | notices)
     for name in ("pyproject.toml", "docs/desktop.png", "docs/compatibility.md", "Start JBLibre.cmd"):
         desktop[name] = (ROOT / name).read_bytes()
     desktop["Start JBLibre.cmd"] = desktop["Start JBLibre.cmd"].replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
     desktop["README.md"] = (ROOT / "README.md").read_bytes().split(b"## STM32 dongle v5")[0]
-    archive("JBLibre-Python-0.2.0", {"JBLibre/" + k: v for k, v in desktop.items()})
+    archive("JBLibre-Python-0.3.0", {"JBLibre/" + k: v for k, v in desktop.items()})
     names = ("JBLibre.ino", "Control.h", "BluePillLink.h", "ConsoleEntry.h", "Firmware.h", "README.md", "Wiring.svg")
     files = {"JBLibre/" + n: (SKETCH / n).read_bytes() for n in names}
-    files.update({"JBLibre/" + k: v for k, v in guide.items()})
+    files.update({"JBLibre/" + k: v for k, v in (guide | notices).items()})
     files["JBLibre/README.md"] = files["JBLibre/README.md"].replace(b"../../docs/lead/", b"docs/lead/")
     key = "JBLibre/JBLibre.ino"
     if files[key].count(b"constexpr bool versionOnly = false;") != 1:
         raise ValueError("Expected the control edition as the source sketch")
-    archive("JBLibre-Dongle-v5.2-Flip7RS-Control", files)
+    archive("JBLibre-Dongle-v5.3-Flip7RS-Control", files)
     files[key] = files[key].replace(b"constexpr bool versionOnly = false;", b"constexpr bool versionOnly = true;")
-    archive("JBLibre-Dongle-v5.2-Flip7RS-Test", files)
+    archive("JBLibre-Dongle-v5.3-Flip7RS-Test", files)
 
 
 if __name__ == "__main__":

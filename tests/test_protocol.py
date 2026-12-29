@@ -82,11 +82,86 @@ class Speaker:
     def close(self):
         self.closed = True
 
-    def execute(self, action=Action.CHECK, *, auto=True, profile=P):
-        return Session(self, profile, clock=self).execute(action, auto_ats=auto)
+    def execute(self, action=Action.CHECK, *, auto=True, profile=P, any_version=False):
+        return Session(self, profile, clock=self, any_version=any_version).execute(action, auto_ats=auto)
 
 
 class ProtocolTests(unittest.TestCase):
+    def test_any_version_is_explicit_and_still_requires_one_framed_reply(self):
+        for console in (False, True):
+            # Synthetic examples, including an older-looking, unlisted build.
+            for code, display in ((b"00050600", "0.5.6.0"), (b"00080000","0.8.0.0"),
+                                  (b"0005090A","0005090a"), (b"12345678","12345678")):
+                strict = Speaker(console)
+                strict.frames[P.query] = b"\nver=" + code + b"\n"
+                strict.frames[P.check] = b"TL_DUT_SW_VER=BT:" + code + b"\r\n"
+                with self.assertRaisesRegex(ProtocolError, "Unlisted"):
+                    strict.execute(profile=None)
+                d = Speaker(console)
+                d.frames[P.query] = b"\r\nver=" + code.lower() + b"\n"
+                d.frames[P.check] = b"TL_DUT_SW_VER=BT:" + code + b"\r\n"
+                result = d.execute("bypass", profile=None, any_version=True)
+                self.assertEqual(result.firmware.lower(), display)
+                self.assertEqual(d.commands[-3:], [P.check, P.normal, P.toggle])
+            for bad in (b"00000000", b"FFFFFFFF", b"0005090", b"########", b"000800000",
+                        b"0005090Z", b"00080000\r\nTL_DUT_SW_VER=BT:00080000"):
+                d = Speaker(console)
+                d.frames[P.query] = b"\nver=" + bad + b"\n"
+                d.frames[P.check] = b"TL_DUT_SW_VER=BT:" + bad + b"\r\n"
+                with self.assertRaises(ProtocolError):
+                    d.execute("bypass", profile=None, any_version=True)
+                self.assertEqual(d.commands, [P.query] if console else [P.check])
+        d = Speaker()
+        d.frames[P.query] = b"\nver=00080000\n"
+        with self.assertRaisesRegex(ProtocolError, "mismatch"):
+            d.execute("toggle", profile=None, any_version=True)
+        self.assertEqual(d.commands, [P.query, P.entry, P.check])
+
+    def test_invalid_override_never_opens_port(self):
+        with patch("jblibre.open_port") as factory:
+            for kwargs in (dict(profile=P, any_version=True), dict(any_version="false")):
+                with self.assertRaises(ValueError):
+                    run("COM53", **kwargs)
+            factory.assert_not_called()
+
+    def test_log_collision_at_echo_or_after_version(self):
+        for point in (P.query, P.entry, b"version"):
+            for prefix in (b"<CT-I> CRC ", b"<md>pcm:", b"NTC_ADC=", b"le_afh_map: ", b"other "):
+                d = Speaker()
+                n = 84 if point == P.query else 24
+                line = prefix + b"1"*(n-1-len(prefix)) + b"\n"
+                sent = []
+                write = d.write
+                def inject(data):
+                    before = d.line
+                    status = write(data)
+                    if not sent and (d.line == point or (point == b"version" and data==b"\r" and before==P.query)):
+                        d.rx += line
+                        sent.append(point)
+                    return status
+                d.write = inject
+                d.execute("bypass", profile=None)
+                self.assertEqual(sent, [point])
+                self.assertEqual(d.commands.count(P.entry), 1)
+                self.assertEqual(d.commands.count(P.query), 1 + int(prefix==b"other " and point!=P.query))
+                self.assertEqual(d.commands[-3:], [P.check, P.normal, P.toggle])
+
+    def test_no_retyping_after_incomplete_erase_or_warning(self):
+        for line in (b"other 123\n", b"other 123 water leak\n", b"other 123 ver=00070004\n",
+                     b"other 123 app input 0x40001f\n", b"other 123 ERROR\n"):
+            d = Speaker()
+            write = d.write
+            def inject(data):
+                status = write(data)
+                if d.line == P.entry:
+                    d.rx += line
+                    d.erase = b""
+                return status
+            d.write = inject
+            with self.assertRaises(ProtocolError):
+                d.execute("bypass", profile=None)
+            self.assertEqual(d.commands, [P.query])
+
     def test_auto_detect_every_build_on_the_same_session(self):
         for console in (False, True):
             d = Speaker(console)

@@ -573,6 +573,106 @@ void autoEntry() {
   std::cout << "OK: 1685 log timings, observed shell framing, echo checks, marker, version, fault stops\n";
 }
 
+// Recreate the lengths and host arrival gaps from the v5.2 normal-mode
+// session. The payloads here are synthetic. Only the sizes were recorded.
+enum class Window { QueryEcho, KeyEcho, AfterVersion };
+
+void disturb(Rig &r, Window window, const std::string &prefix) {
+  const unsigned length = window==Window::QueryEcho ? 84 : 24;
+  const unsigned gap = window==Window::QueryEcho ? 4 : window==Window::KeyEcho ? 14 : 22;
+  assert(prefix.size()+1 < length);
+  r.time(gap-1);
+  r.feed(prefix+std::string(length-1-prefix.size(),'1')+"\n");
+  while (!r.rx.empty()) r.step(0);
+}
+
+void atWindow(Rig &r, Window window, bool hold) {
+  startConsole(r,hold);
+  r.time(40);
+  if (window==Window::QueryEcho) { r.feed(query); return; }
+  echoLine(r,query);
+  if (window==Window::AfterVersion) { r.feed(shellVersion); return; }
+  shellReply(r); r.feed(key);
+}
+
+void finishGesture(Rig &r, bool only, bool hold) {
+  assert(r.sent.back()=="\r");
+  r.feed(factory+"\n"); r.time(250);
+  assert(r.sent.back()==ver);
+  r.answer(versionReply);
+  if (!only) {
+    assert(r.sent.back()==normal); r.answer(normalReply);
+    if (hold) { assert(r.sent.back()==toggle); r.answer(toggleReply); }
+  }
+  assert(r.control.result()==(only ? Result::VersionOK : hold ? Result::BypassAck : Result::NormalAck));
+  assert(std::count(r.sent.begin(),r.sent.end(),ver)==1);
+  assert(std::count(r.sent.begin(),r.sent.end(),normal)==int(!only));
+  assert(std::count(r.sent.begin(),r.sent.end(),toggle)==int(!only && hold));
+}
+
+void backgroundBursts() {
+  const Window windows[] = {Window::QueryEcho, Window::KeyEcho, Window::AfterVersion};
+  for (auto w : windows) for (bool only : {false,true}) for (bool hold : {false,true}) {
+    for (const auto &prefix : Frames{"<CT-I> CRC ", "<md>pcm:2 in:", "NTC_ADC=", "le_afh_map: "}) {
+      Rig r(only,true); atWindow(r,w,hold);
+      disturb(r,w,prefix);
+      const auto n=r.sent.size();
+      r.time(44); assert(r.sent.size()==n && r.control.busy());
+      r.step(1);
+      if (w==Window::QueryEcho) {assert(r.sent.back()=="\r"); shellReply(r);}
+      if (w!=Window::KeyEcho) echoLine(r,key);
+      finishGesture(r,only,hold);
+      assert(std::count(r.sent.begin(),r.sent.end(),"\r")==2);
+    }
+    for (const auto &prefix : Frames{"other ", "[meter:721] value="}) {
+      Rig r(only,true); atWindow(r,w,hold);
+      disturb(r,w,prefix);
+      const auto n=r.sent.size();
+      r.time(79); assert(r.sent.size()==n && r.control.busy());
+      r.step(1);
+      assert(r.sent.back()=="\b");
+      clean(r,w==Window::QueryEcho ? query.size() : w==Window::KeyEcho ? key.size() : 0);
+      echoLine(r,query); r.feed(shellVersion); r.time(80);
+      echoLine(r,key);
+      finishGesture(r,only,hold);
+      assert(std::count(r.sent.begin(),r.sent.end(),"\r")== (w==Window::QueryEcho ? 2 : 3));
+    }
+  }
+  for (const auto &bad : Frames{"other 3 ver=00070004\n","[meter:3] shell> x\n",
+      "[meter:3] water leak\n","other 3 app input 0x40001f\n","[meter:3] ERROR 6\n",
+      "other 2\b \b\n","other 0","FAIL 1\n","junk\n","other 123\nver=00070004\n"}) {
+    Rig r(false,true); atWindow(r,Window::KeyEcho,true);
+    r.feed(bad); expectStop(r);
+    assert(r.sent.back()==key);
+  }
+  {
+    // A complete echoed line must actually be erased before retyping it.
+    Rig r(false,true); atWindow(r,Window::KeyEcho,true);
+    disturb(r,Window::KeyEcho,"other "); r.time(80);
+    assert(r.sent.back()=="\b"); r.feed("\b \b"); r.time(6);
+    r.time(60); expectStop(r);
+    assert(std::count(r.sent.begin(),r.sent.end(),query)==1);
+  }
+  {
+    Rig r(false,true); atWindow(r,Window::KeyEcho,true);
+    disturb(r,Window::KeyEcho,"other "); r.time(80);
+    clean(r,key.size()); echoLine(r,query);
+    r.feed("\nver="+(code==codes.front()?codes.back():codes.front())+"\n");
+    expectStop(r);
+    assert(r.control.fault()==Fault::Firmware);
+    assert(std::count(r.sent.begin(),r.sent.end(),key)==1);
+  }
+  {
+    Rig r(false,true); atWindow(r,Window::AfterVersion,true);
+    disturb(r,Window::AfterVersion,"other "); r.time(80);
+    clean(r,0); echoLine(r,query); r.feed(shellVersion);
+    disturb(r,Window::AfterVersion,"other "); expectStop(r);
+    assert(r.sent.back()=="\r");
+    assert(std::count(r.sent.begin(),r.sent.end(),query)==2);
+  }
+  std::cout<<"OK: 4/14/22 ms collisions, exact erasures, fresh version check, bounded retries and hard stops\n";
+}
+
 void replay() {
   shellVersion = "\r\nshell> ver="+code+"\n";
   const std::string line = code=="00070004" ? "455" : code=="00070200" ? "464" : "513";
@@ -580,6 +680,7 @@ void replay() {
   versionReply="TL_DUT_SW_VER=BT:"+code+"\r\n";
   normalReply="TL_EXIT_SPK_BYPASS=SUCCESS\r\n";
   toggleReply="TL_SPK_BYPASS=SUCCESS\r\n";
+  backgroundBursts();
   autoEntry();
   recovery();
   firstGestureTests();
@@ -675,6 +776,59 @@ void replay() {
   std::cout << "OK: recorded replies, LED patterns, tap/hold, version-only, rollover, debounce, silence, errors, no retries\n";
 }
 
+void bootSelection() {
+  // Synthetic wire codes only. None is a statement about released firmware.
+  for (const auto &sample:Frames{"00050600","01000100","001a0b2c","12345678"}) {
+    Rig strict(true,true); identify(strict);
+    strict.feed("\nver="+sample+"\n");
+    expectStop(strict);
+    assert(strict.control.fault()==Fault::Firmware);
+    Rig opt(true,true); opt.time(2600,true); opt.time(240);
+    identify(opt); shellReply(opt,"\nver="+sample+"\n"); echoLine(opt,key);
+    opt.feed(factory); opt.time(250); opt.answer("TL_DUT_SW_VER=BT:"+sample+"\r\n");
+    assert(opt.control.result()==Result::VersionOK);
+    assert(opt.sent==Frames({"\b","\b",query,"\r",key,"\r",ver}));
+  }
+  for (uint32_t duration : {1U,1999U,2000U,3500U,4999U,5000U,9000U}) {
+    Rig r;
+    r.now=UINT32_MAX-1200;
+    r.step(1,true); r.step(duration-1,true); r.step(1);
+    const bool selected=duration>=2000 && duration<5000;
+    assert(r.control.anyVersion()==selected);
+    r.time(1000);
+    assert(r.sent.empty());
+    r.expectPulses(selected?5:1);
+    r.request(false);
+    r.feed("TL_DUT_SW_VER=BT:0005090A\r\n"); r.time(70);
+    if (!selected) {r.error({ver}); continue;}
+    assert(r.sent==Frames({ver,normal}));
+    r.answer(normalReply); r.request(false); r.answer("TL_DUT_SW_VER=BT:00080000\r\n");
+    r.answer(normalReply);
+    assert(r.control.result()==Result::NormalAck);
+  }
+  for (bool only:{true,false}) for (bool mismatch:{true,false}) {
+    Rig r(only,true);
+    r.time(2800,true); r.time(150);
+    assert(r.sent.empty() && r.control.anyVersion());
+    identify(r); shellReply(r,"\nver=0005090a\n");
+    echoLine(r,key); r.feed(factory); r.time(250);
+    assert(r.sent.back()==ver);
+    r.feed(mismatch?"TL_DUT_SW_VER=BT:00070004\r\n":"TL_DUT_SW_VER=BT:0005090A\r\n");
+    r.time(70);
+    if (mismatch) {
+      assert(r.control.fault()==Fault::Firmware); expectStop(r);
+    } else if (only) assert(r.control.result()==Result::VersionOK);
+    else {r.answer(normalReply); r.answer(toggleReply); assert(r.control.result()==Result::BypassAck);}
+  }
+  for (const auto &bad:Frames{"00000000","FFFFFFFF","0007000","??","0007000z","000000001","00080000\r\nx"}) {
+    Rig r; r.time(2500,true); r.time(300); r.request();
+    r.feed("TL_DUT_SW_VER=BT:"+bad+"\r\n"); r.error({ver});
+  }
+  Rig ordinary; ordinary.time(200); ordinary.time(6200,true); ordinary.time(300);
+  assert(ordinary.sent.empty() && !ordinary.control.anyVersion());
+  std::cout<<"OK: boot-only Any version selection, held-button lockout, frame and mismatch checks\n";
+}
+
 int main() {
   Rig shared(true, true);
   for (const auto &build : codes) {
@@ -709,5 +863,6 @@ int main() {
     Rig shell(false,true); identify(shell); shell.feed("\nver="+bad+"\n");
     shell.error({"\b","\b",query,"\r"});
   }
-  std::cout << "OK: one controller, five builds, cross-version refusal and invalid version fields\n";
+  bootSelection();
+  std::cout << "OK: one controller, five listed builds, cross-version refusal and invalid version fields\n";
 }
