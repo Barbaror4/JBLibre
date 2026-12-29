@@ -10,6 +10,12 @@ I built JBLibre to switch my **JBL Flip 7 RS** between normal audio and DSP bypa
   <img src="docs/desktop.png" width="28.6%" alt="JBLibre desktop app with firmware detection, serial port, Auto ATS and DSP controls">
 </p>
 
+<p align="center">
+  <strong><a href="https://www.youtube.com/watch?v=HwBTulDs94w">Watch my one-button DSP bypass demo on YouTube</a></strong> ·
+  <a href="https://www.youtube.com/watch?v=HwBTulDs94w&amp;t=24s">Bass test 1 (0:24)</a> ·
+  <a href="https://www.youtube.com/watch?v=HwBTulDs94w&amp;t=58s">Bass test 2 (0:58)</a>
+</p>
+
 I tested **Python 0.3.0** and the **v5.3 Control dongle** on one **Flip 7 RS** running stock **0.7.0.4**. The [0.3.1 update](https://github.com/Barbaror4/JBLibre/releases/tag/v0.3.1) adds manual ATS guidance. I tested those prompts offline.
 
 ## Disclaimer
