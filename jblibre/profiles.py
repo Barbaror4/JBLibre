@@ -83,4 +83,12 @@ def flip7_profile(firmware: str) -> Profile:
                    experimental=True)
 
 
-PROFILES = {p.key: p for p in map(flip7_profile, FLIP7_LINES)}
+FLIP7_BY_CODE = {p.version_code: p for p in map(flip7_profile, FLIP7_LINES)}
+PROFILES = {p.key: p for p in FLIP7_BY_CODE.values()}
+
+
+def display_version(code: bytes) -> str:
+    """Format a parsed version without treating a new code as supported."""
+    if re.fullmatch(rb"(?:0[0-9]){4}", code):
+        return ".".join(code[1::2].decode("ascii"))
+    return code.decode("ascii")

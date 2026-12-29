@@ -10,12 +10,13 @@ from . import Action, FLIP7_RS, PROFILES, flip7_profile, list_ports, run
 BG, CARD, FIELD = "#13131d", "#20202f", "#303044"
 INK, SOFT, LILAC, GREEN, AMBER = "#f8f8ff", "#c0bfd3", "#bfa6ff", "#69e3bd", "#ffcb83"
 FONT = "Segoe UI"
+AUTO = "Flip 7 RS  /  Auto-detect firmware"
 DONE = {Action.CHECK: "ATS verified", Action.NORMAL: "Normal request acknowledged",
         Action.BYPASS: "Bypass request acknowledged", Action.TOGGLE: "Toggle acknowledged"}
 
 
 class App:
-    def __init__(self, root, port=None, profile=FLIP7_RS, auto_ats=True):
+    def __init__(self, root, port=None, profile=None, auto_ats=True):
         self.root = root
         root.title("JBLibre  ·  DSP control")
         root.configure(bg=BG, padx=24, pady=20)
@@ -25,10 +26,11 @@ class App:
         self.ports = {}
         self.buttons = {}
         self.device = tk.StringVar(value=port or "")
-        self.profile = tk.StringVar(value=profile.name)
+        self.profile = tk.StringVar(value=profile.name if profile else AUTO)
         self.auto = tk.BooleanVar(value=auto_ats)
-        self.models = {p.name: p for p in PROFILES.values()}
-        self.models[profile.name] = profile
+        self.models = {AUTO: None, **{p.name: p for p in PROFILES.values()}}
+        if profile:
+            self.models[profile.name] = profile
         style = ttk.Style(root)
         if "clam" in style.theme_names():
             style.theme_use("clam")
@@ -114,6 +116,10 @@ class App:
         name = self.device.get().strip()
         return self.ports.get(name, name)
 
+    def selected_profile(self):
+        name = self.profile.get().strip()
+        return self.models[name] if name in self.models else flip7_profile(name)
+
     def show(self, title, detail, color=INK):
         self.status.configure(text=title, fg=color)
         self.detail.configure(text=detail)
@@ -121,21 +127,23 @@ class App:
     def reset(self, *_):
         if self.busy:
             return
-        name = self.profile.get().strip()
         try:
-            model = self.models.get(name) or flip7_profile(name)
+            model = self.selected_profile()
         except ValueError:
             self.rate.configure(text="Select a build")
             self.show("Choose the exact firmware", "Select a profile or type a version such as 0.7.6.0.", AMBER)
             for btn in self.buttons.values():
                 btn.configure(state="disabled")
             return
-        self.rate.configure(text=f"{model.baud:,} baud  ·  8N1")
+        self.rate.configure(text=f"{(model or FLIP7_RS).baud:,} baud  ·  8N1")
         self.hint.configure(text=(
             "A check can enter factory mode and clear unfinished input. Use a dedicated adapter."
             if self.auto.get() else
             "Enter ATS first. On the RS, hold Bluetooth and both volume buttons for ten seconds while powered on."))
-        if model.experimental:
+        if model is None and self.selected():
+            self.show("Ready to detect firmware",
+                      "Each action checks the speaker version. I tested v5 on 0.7.0.4. Other versions are experimental.")
+        elif model and model.experimental:
             self.show(f"Experimental · {model.firmware}",
                       "Only 0.7.0.4 has been tested on a speaker. Confirm your board and firmware. Try Check connection first.", AMBER)
         elif self.selected():
@@ -174,9 +182,8 @@ class App:
     def start(self, action):
         if self.busy or not self.selected():
             return
-        name = self.profile.get().strip()
         try:
-            profile = self.models.get(name) or flip7_profile(name)
+            profile = self.selected_profile()
         except ValueError:
             self.reset()
             return
@@ -189,7 +196,10 @@ class App:
                 result = run(port, action, profile=profile, auto_ats=auto,
                              progress=lambda s: self.work.put((False, s, "Waiting for the speaker…", LILAC)))
                 route = "Entered ATS" if result.entered_ats else "ATS verified"
-                self.work.put((True, DONE[action], f"{route}  ·  {result.firmware}\n{result.replies[-1]}", GREEN))
+                experimental = result.firmware != FLIP7_RS.firmware
+                note = "  ·  Experimental" if experimental else ""
+                self.work.put((True, DONE[action], f"{route}  ·  {result.firmware}{note}\n{result.replies[-1]}",
+                               AMBER if experimental else GREEN))
             except Exception as exc:
                 self.work.put((True, "Stopped · state unknown", str(exc), AMBER))
 
@@ -210,7 +220,7 @@ class App:
             self.root.destroy()
 
 
-def main(*, port=None, profile=FLIP7_RS, auto_ats=True):
+def main(*, port=None, profile=None, auto_ats=True):
     root = tk.Tk()
     App(root, port, profile, auto_ats)
     root.mainloop()

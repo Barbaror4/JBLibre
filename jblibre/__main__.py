@@ -2,7 +2,11 @@
 import argparse
 import sys
 
-from . import Action, FLIP7_RS, PROFILES, ProtocolError, flip7_profile, list_ports, run
+from . import Action, PROFILES, ProtocolError, flip7_profile, list_ports, run
+
+
+def firmware_arg(value):
+    return None if value.lower() == "auto" else flip7_profile(value)
 
 
 def main(argv=None):
@@ -11,12 +15,12 @@ def main(argv=None):
                         help="check may enter ATS. bypass restores first. toggle switches once.")
     parser.add_argument("-p", "--port", help="Local serial port, for example COM53 or /dev/ttyUSB0")
     selection = parser.add_mutually_exclusive_group()
-    selection.add_argument("--profile", default=FLIP7_RS.key, choices=PROFILES)
-    selection.add_argument("--firmware", type=flip7_profile, metavar="A.B.C.D",
-                           help="Exact Flip 7 RS firmware. Versions other than 0.7.0.4 are experimental.")
+    selection.add_argument("--profile", choices=["auto", *PROFILES], default="auto")
+    selection.add_argument("--firmware", type=firmware_arg, metavar="auto|A.B.C.D",
+                           help="Detect a listed Flip 7 RS build (default) or require one exact version.")
     parser.add_argument("--manual-ats", action="store_true", help="Skip shell entry, require ATS")
     args = parser.parse_args(argv)
-    profile = args.firmware or PROFILES[args.profile]
+    profile = args.firmware or PROFILES.get(args.profile)
     if not args.action:
         from .gui import main as gui
         return gui(port=args.port, profile=profile, auto_ats=not args.manual_ats)
@@ -27,10 +31,13 @@ def main(argv=None):
             for port in list_ports():
                 print(port.device, port.description, sep="\t")
         else:
-            if profile.experimental:
+            if profile is None:
+                print("Detecting Flip 7 RS firmware. Builds other than 0.7.0.4 are experimental.", file=sys.stderr)
+            elif profile.experimental:
                 print(f"Experimental firmware {profile.firmware}. Not verified on hardware.", file=sys.stderr)
             result = run(args.port, args.action, profile=profile,
                          auto_ats=not args.manual_ats, progress=lambda s: print(s, file=sys.stderr))
+            print(f"Verified firmware {result.firmware}", file=sys.stderr)
             print(*result.replies, sep="\n")
     except (ProtocolError, ValueError, OSError) as exc:
         print(f"JBLibre stopped. {exc}", file=sys.stderr)

@@ -11,7 +11,9 @@ The Python controller opens a single port per explicit action. `jblibre.ports` h
 
 Only known console output permits the line editor path. The app checks for two silent backspaces, types and verifies the version query, verifies the exact selected version, then checks the factory key echo before submitting it. A truncated or split echo can trigger one cleanup per unsubmitted line type. Recovery starts over with a new version check. No submitted factory key or sound command is repeated automatically.
 
-For another matching Flip 7 firmware, call `flip7_profile("0.7.2.0")` and pass the result to `run`. Add known releases to `FLIP7_LINES` and the corresponding Arduino selection to `Firmware.h`. Known log line numbers document the analysis only. Both parsers accept one to five decimal digits in that field. Test other dongle selections with `-DJBLIBRE_FW=0x0720` or the desired build code in the C++ compilation command.
+For automatic detection, omit the profile or pass `profile=None`. To require one exact version, pass `flip7_profile("0.7.2.0")` to `run`. Each transaction binds the first valid response to one build. Retries and the shell-to-ATS transition must keep that version. The STM32 keeps this selection in RAM for one gesture. A recent successful action only changes the initial wait.
+
+I keep the automatic list narrow. For another compatible Flip 7 firmware, add its version to `FLIP7_LINES`, its eight-byte code to `Flip7Firmware::accept` in `Firmware.h`, and its cases to both test suites. All listed versions ship together. Known log line numbers document my analysis only. Both parsers accept one to five decimal digits in that field.
 
 An already quiet port receives a version query. A bare echo alone cannot authorize Enter. The speaker must acknowledge the expected ATS version with exact framing before any sound request. Host, USB bridge and STM32 timing differ. The Python serial driver may group writes, and host delays do not imply precise wire spacing.
 
@@ -27,8 +29,8 @@ g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic -I tests/native/mock -I dongl
 ./test_dongle_dma
 ```
 
-Each firmware selection runs 18,732 simulated gestures, 1,685 startup timings and 1,128 mixed-log exchanges. Tests also vary the log line number, spacing, case and prompt. They cannot predict first-try success on a physical speaker.
+One native executable runs 18,732 simulated gestures, 1,685 startup timings and 1,128 mixed-log exchanges per build. It reuses a controller across all five builds and checks every pair of conflicting versions. Tests also vary the log line number, spacing, case and prompt. They cannot predict first-try success on a physical speaker.
 
 ## Packaging
 
-Run `python tools/package.py` for the desktop source ZIP and both Arduino editions. The two sketches differ only in `versionOnly`. Build the optional wheel with `python -m pip wheel --no-deps --wheel-dir dist .`. Release artifacts belong in `dist` and stay out of the source commit. Use the GitHub release hashes to verify downloads.
+Run `python tools/package.py` for the desktop source ZIP, both Arduino editions and the standalone photo guide. The two sketches differ only in `versionOnly`. Build the optional wheel with `python -m pip wheel --no-deps --wheel-dir dist .`. Release artifacts belong in `dist` and stay out of the source commit. Use the GitHub release hashes to verify downloads.

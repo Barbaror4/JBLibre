@@ -1,16 +1,28 @@
 # JBLibre
 
-**One button or a Python app for the JBL Flip 7 RS.** JBLibre talks to the stock firmware over a three-wire UART lead. You can check factory ATS, request the shorter DSP path, and request normal processing again. No speaker firmware installation is involved.
+I built JBLibre to control DSP bypass on my **JBL Flip 7 RS** without flashing the speaker. I started with a USB-C plug from my scrap box, a modified CH341A and three wires. Now I can use the desktop app or press one button on a Blue Pill.
 
-This is an independent experiment by [barbaror4](https://usmi.mybb.ru/viewtopic.php?id=97#p4715). JBLibre has no affiliation with JBL or Harman.
+**One sketch covers all five known firmware builds.** The dongle reads the version each time I release the button. The Python app does the same on every action. Neither saves the last speaker's version. [Download the private preview](https://github.com/Barbaror4/JBLibre/releases/tag/v0.2.0) · [Read my forum post](https://usmi.mybb.ru/viewtopic.php?id=97#p4715)
 
-| Tool | What has been tested |
-| --- | --- |
-| STM32 dongle v5 | The owner reports success on one Flip 7 RS running 0.7.0.4. The repository includes offline tests for the line editor, gestures, DMA and replies. |
-| Python 0.1.0 | Earlier PC exchanges worked on the RS. The new Auto ATS implementation, GUI and CLI have been tested with simulated serial traffic. A live check of this version is pending. |
-| Other models and firmware | Unverified. The same SoC or firmware version alone cannot establish a compatible connector, voltage or command set. |
+I tested the **v5 dongle on my Flip 7 RS running 0.7.0.4**. I also got two-way UART and DSP commands working with the earlier PC tool. Python 0.2.0 and dongle v5.2 have passed offline tests. I still need to test these new builds on the speaker.
 
-**Tested on 0.7.0.4.** Experimental selections cover 0.7.1.2, 0.7.2.0, 0.7.6.0 and 0.7.8.1. See the [compatibility table](docs/compatibility.md) before testing. The new v5.1 parser tolerates changes to the source line in the ATS marker, capitalization, spacing and known shell prompts. Both firmware checks still require the selected version.
+**0.7.1.2, 0.7.2.0, 0.7.6.0 and 0.7.8.1 are experimental.** I haven't tested them on hardware. Auto-detection checks the version only. It can't identify the board revision or prove the pinout. See [what I found in the firmware](docs/compatibility.md). JBLibre is independent of JBL and Harman.
+
+## My USB-C lead
+
+<p>
+  <img src="docs/lead/flip7-rs.png" width="32%" alt="My purple Flip 7 RS with the exposed plug inserted">
+  <img src="docs/lead/component-side.png" width="32%" alt="Close-up of the component side of my plug">
+  <img src="docs/lead/pad-side.png" width="32%" alt="The opposite face, with four large pads and the speaker at the top">
+</p>
+
+The third photo matches the drawing. I counted the twelve thin tails from the left, with the plug pointing up. **D2 and D11 are my labels for the two candidate positions on this plug.** I got two-way communication in one orientation. I haven't traced the other orientation or verified the same layout on another RS. Check continuity and isolation on your own unplugged lead first.
+
+![USB-C connector and the three UART wires to either controller](docs/lead/TypeC.svg)
+
+I measured around 3.11 V on both candidates. Readable logs identified speaker TX. A valid answer to the version query confirmed the return path. The metal shell on my plug didn't connect to ground.
+
+**Interactive photo guide** · Extract the ZIP and open [docs/lead/index.html](docs/lead/index.html) in a browser to highlight TX, RX or GND individually. The guide runs offline.
 
 ## Before connecting
 
@@ -32,10 +44,10 @@ py -3 -m jblibre
 
 After setup, double-click **Start JBLibre.cmd**. For the installable Python package, install the release wheel with pip or run `python -m pip install .` from the repository. The installed commands are `jblibre` and `jblibre-gui`.
 
-1. Start the speaker normally. Leave the STM32 disconnected when using the PC adapter. Choose the exact speaker firmware in **Speaker profile**. You can also type a four-part Flip 7 version with one decimal digit per part. The default is 0.7.0.4.
+1. Start the speaker normally. Leave the STM32 disconnected when using the PC adapter. Keep **Auto-detect firmware** selected. To require a specific build, select it or type a four-part version with one decimal digit per part. Unlisted builds require this explicit experimental override.
 2. Select the port or type its name, including high-numbered ports such as `COM112`. **Refresh** lists ports without opening them. A single matching CH341A may be suggested. Check the selection yourself.
 3. Leave **Auto ATS** checked for normal boot. **Check connection** verifies firmware and can enter ATS without sending a sound command. Clear Auto ATS to require an already active factory session.
-4. Pick a sound action. Every action checks the exact ATS version again and closes the port afterward.
+4. Check the detected version in the result. Each action repeats detection and closes the port afterward. If the shell and ATS disagree, the tool stops before sending sound commands.
 
 | Action | Request |
 | --- | --- |
@@ -68,9 +80,9 @@ result = run("COM53", Action.CHECK, profile=FLIP7_RS, auto_ats=True, progress=pr
 print(result.firmware, result.entered_ats, result.replies)
 ```
 
-## STM32 dongle v5.1
+## STM32 dongle v5.2
 
-See the [wiring diagram](dongle/JBLibre/Wiring.svg) and [Arduino guide](dongle/JBLibre/README.md). Upload to the Blue Pill with the speaker unplugged. The **Test** ZIP verifies ATS only. In the **Control** build, hold the button for two to three seconds and release to request bypass. Tap to request normal. Two flashes indicate an acknowledgment for normal processing.
+See the [button and LED schematic](dongle/JBLibre/Wiring.svg) and [Arduino guide](dongle/JBLibre/README.md). Upload to the Blue Pill with the speaker unplugged. No firmware selection or header edits are needed. The **Test** ZIP verifies ATS only. In **Control**, hold the button for two to three seconds and release to request bypass. Tap to request normal. Two flashes indicate an acknowledgment for normal processing. Three quick flashes followed by five slow ones indicate an unlisted or conflicting firmware version.
 
 ## Development
 

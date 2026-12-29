@@ -56,6 +56,13 @@ class PortTests(unittest.TestCase):
             self.assertEqual(main(["check", "-p", "COM101", "--manual-ats"]), 0)
             self.assertEqual(run.call_args.args, ("COM101", "check"))
             self.assertFalse(run.call_args.kwargs["auto_ats"])
+            self.assertIsNone(run.call_args.kwargs["profile"])
+            self.assertIn("Verified firmware 0.7.0.4", out.getvalue())
+            for option in ("--firmware", "--profile"):
+                self.assertEqual(main(["check", "-p", "COM101", option, "auto"]), 0)
+                self.assertIsNone(run.call_args.kwargs["profile"])
+            self.assertEqual(main(["check", "-p", "COM101", "--firmware", "0.7.2.0"]), 0)
+            self.assertEqual(run.call_args.kwargs["profile"].firmware, "0.7.2.0")
             run.side_effect = OSError("disconnected")
             self.assertEqual(main(["normal", "-p", "COM101"]), 1)
             self.assertIn("disconnected", out.getvalue())
@@ -104,6 +111,10 @@ class DesktopTests(unittest.TestCase):
         self.run.assert_not_called()
 
     def test_version_selection_never_transmits(self):
+        self.assertIsNone(self.app.selected_profile())
+        self.assertIn("Auto-detect", self.app.profile.get())
+        self.app.profiles.current(1)
+        self.assertEqual(self.app.selected_profile(), FLIP7_RS)
         self.app.profiles.current(4)
         self.assertIn("Experimental", self.app.status["text"])
         self.app.profile.set("0.8.0.0")
@@ -111,6 +122,19 @@ class DesktopTests(unittest.TestCase):
         self.app.profile.set("*")
         self.app.buttons[Action.CHECK].invoke()
         self.run.assert_not_called()
+
+    def test_auto_displays_experimental_result_without_locking_profile(self):
+        self.run.return_value = Result(Action.CHECK, "0.7.8.1", True, ("ACK",))
+        self.app.buttons[Action.CHECK].invoke()
+        end = time.monotonic() + 4
+        while self.app.busy and time.monotonic() < end:
+            self.root.update()
+            time.sleep(.01)
+        self.assertFalse(self.app.busy)
+        self.assertIsNone(self.run.call_args.kwargs["profile"])
+        self.assertIsNone(self.app.selected_profile())
+        self.assertIn("0.7.8.1", self.app.detail["text"])
+        self.assertIn("Experimental", self.app.detail["text"])
 
     def test_double_click_and_manual_override(self):
         self.app.device.set("COM207")

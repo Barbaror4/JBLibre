@@ -87,6 +87,73 @@ class Speaker:
 
 
 class ProtocolTests(unittest.TestCase):
+    def test_auto_detect_every_build_on_the_same_session(self):
+        for console in (False, True):
+            d = Speaker(console)
+            d.chunk = 1
+            session = Session(d, clock=d)
+            for build in PROFILES.values():
+                for action in Action:
+                    with self.subTest(firmware=build.firmware, action=action, shell=console):
+                        d.ats, d.rx = not console, LOG if console else b""
+                        d.frames[P.query] = b"\nuart:~$ VER = " + build.version_code + b"\n"
+                        d.frames[P.entry] = b"[main_input_event_handle:464] Factory ATS mode\r\n"
+                        d.frames[P.check] = build.version_reply
+                        d.commands.clear()
+                        result = session.execute(action, auto_ats=console)
+                        self.assertEqual(result.firmware, build.firmware)
+                        self.assertEqual(result.entered_ats, console)
+                        tail = {Action.CHECK: [], Action.NORMAL: [P.normal], Action.TOGGLE: [P.toggle],
+                                Action.BYPASS: [P.normal, P.toggle]}[action]
+                        self.assertEqual(d.commands, ([P.query, P.entry] if console else []) + [P.check] + tail)
+
+    def test_auto_rejects_all_cross_build_handoffs(self):
+        for first in PROFILES.values():
+            for second in PROFILES.values():
+                if first == second:
+                    continue
+                d = Speaker()
+                d.frames[P.query] = b"\nver=" + first.version_code + b"\n"
+                d.frames[P.check] = second.version_reply
+                with self.assertRaisesRegex(ProtocolError, "mismatch"):
+                    d.execute("bypass", profile=None)
+                self.assertEqual(d.commands, [P.query, P.entry, P.check])
+
+    def test_auto_rejects_changed_build_during_recovery(self):
+        d = Speaker()
+        d.skip = (P.entry[:4], "lost")
+        original = d.write
+        def change(data):
+            if d.commands:
+                d.frames[P.query] = b"\nver=00070200\n"
+            return original(data)
+        d.write = change
+        with self.assertRaisesRegex(ProtocolError, "mismatch"):
+            d.execute("bypass", profile=None)
+        self.assertEqual(d.commands, [P.query, P.query])
+
+    def test_auto_rejects_unlisted_malformed_and_duplicate_versions(self):
+        for console in (False, True):
+            for code in (b"00080000", b"0007000", b"000700040", b"0007000a", b"########", b"00070004 " + VER):
+                d = Speaker(console)
+                d.frames[P.query] = b"\nver=" + code + b"\n"
+                d.frames[P.check] = b"TL_DUT_SW_VER=BT:" + code + b"\r\n"
+                with self.assertRaises(ProtocolError) as err:
+                    d.execute("bypass", profile=None)
+                if code == b"00080000":
+                    self.assertIn("0.8.0.0", str(err.exception))
+                self.assertEqual(d.commands, [P.query if console else P.check])
+
+    def test_auto_delayed_console_and_known_build_override(self):
+        d = Speaker()
+        d.rx = b""
+        p = flip7_profile("0.7.6.0")
+        d.frames[P.query], d.frames[P.check] = b"\nver=00070600\n", p.version_reply
+        self.assertEqual(d.execute(profile=None).firmware, "0.7.6.0")
+        with self.assertRaisesRegex(ProtocolError, "mismatch"):
+            d.execute("toggle", profile=P)
+        self.assertEqual(d.commands, [P.query, P.entry, P.check, P.check])
+
     def test_all_actions_both_modes(self):
         for console in (False, True):
             for action, tail in [(Action.CHECK, []), (Action.BYPASS, [P.normal, P.toggle]),

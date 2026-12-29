@@ -3,13 +3,15 @@
 #include <string.h>
 #include "Firmware.h"
 
-// Both shell lines were confirmed on the owner's Flip 7 RS 0.7.0.4 only.
+// I confirmed both shell lines on my Flip 7 RS running 0.7.0.4.
 // Pace shell input, check its entire echo, then separately send CR.
 class ConsoleEntry {
  public:
   enum class Status { Waiting, CheckATS, Failed };
+  Flip7Firmware firmware;
 
   void reset() {
+    firmware.reset();
     for (auto &token : logs) token.pos = 0;
     factory.reset();
     sawLog = sawMarker = false;
@@ -274,7 +276,7 @@ class ConsoleEntry {
       p = spaces(p+3);
       if (versionOK || *p != '=') return false;
       p = spaces(p+1);
-      if (strncmp(p, JBLIBRE_CODE, 8) || *spaces(p+8)) return false;
+      if (strspn(p, "0123456789") != 8 || *spaces(p+8) || !firmware.accept(p)) return false;
       versionOK = true;
       return true;
     }

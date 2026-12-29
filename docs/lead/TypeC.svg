@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 696" width="1180" height="696" role="img" aria-labelledby="title desc">
+  <title id="title">My Flip 7 RS USB-C to UART lead</title>
+  <desc id="desc">With the plug pointing up and the four large pads facing you, I counted twelve narrow tails from the left. D2 is the speaker TX candidate, D11 the speaker RX candidate. Check the large G pad separately. Pick one controller. Its TX goes through a 1 kilohm resistor to speaker RX. Use a common ground. No power wire.</desc>
+  <rect width="1180" height="696" rx="22" fill="#151625"/>
+  <g font-family="Segoe UI, Arial, sans-serif" fill="#f6f6ff">
+    <text x="46" y="58" font-size="33" font-weight="700">My USB-C to UART lead</text>
+    <text x="1134" y="54" text-anchor="end" fill="#c5b3ff" font-weight="bold" font-size="19">JBLibre   /   FLIP 7 RS</text>
+    <text x="46" y="96" font-size="20" fill="#c2c5d9">Four large pads facing you. Count the 12 narrow tails from the left. Skip the two wide tabs.</text>
+    <path d="M46 120H1134" stroke="#44465b"/>
+    <!-- The mating end points up. D1-D12 are photo positions, not USB pin names. -->
+    <g text-anchor="middle">
+      <path d="M114 249V165Q114 151 128 151H444Q458 151 458 165V249" fill="#c8cedc"/>
+      <path d="M115 214H457" stroke="#8e99b0" stroke-width="4"/>
+      <path d="M158 231h39m178 0h39" stroke="#525c74" stroke-width="10" stroke-linecap="round"/>
+      <text x="286" y="193" fill="#21283d" font-size="20" font-weight="bold">↑  INTO SPEAKER</text>
+      <rect x="78" y="244" width="416" height="249" rx="14" fill="#15504b" stroke="#35776b" stroke-width="2"/>
+      <path d="M91 242v39m390-39v39" stroke="#9da9b6" stroke-width="18"/>
+      <path d="M122 247v58m60-58v58m30-58v58m30-58v58m30-58v58m30-58v58m30-58v58m30-58v58m30-58v58m60-58v58"
+            stroke="#cdd7df" stroke-width="14"/>
+      <path d="M152 247v58" stroke="#63edca" stroke-width="18"/>
+      <path d="M422 247v58" stroke="#ffc36d" stroke-width="18"/>
+      <g font-size="16" font-weight="bold" fill="#d4e5e4" transform="translate(0 9)">
+        <text x="122" y="330">1</text><text x="152" y="330" fill="#63edca">2</text>
+        <text x="182" y="330">3</text><text x="212" y="330">4</text>
+        <text x="242" y="330">5</text><text x="272" y="330">6</text>
+        <text x="302" y="330">7</text><text x="332" y="330">8</text>
+        <text x="362" y="330">9</text><text x="392" y="330">10</text>
+        <text x="422" y="330" fill="#ffc36d">11</text><text x="452" y="330">12</text>
+      </g>
+      <text x="155" y="377" font-size="23" fill="#63edca" font-weight="bold">D2 · TX</text>
+      <text x="415" y="377" font-size="23" fill="#ffc36d" font-weight="bold">D11 · RX</text>
+      <rect x="109" y="419" width="66" height="58" rx="8" fill="#e3e6f7"/>
+      <text x="142" y="456" font-size="25" fill="#171b2e" font-weight="bold">G</text>
+      <path d="M238 420v56m96-56v56m96-56v56" stroke="#789298" stroke-width="63"/>
+      <g font-size="24" fill="#163536" font-weight="bold">
+        <text x="238" y="456">×</text><text x="334" y="456">×</text><text x="430" y="456">×</text>
+      </g>
+    </g>
+    <!-- The two controller columns are alternatives. -->
+    <rect x="650" y="150" width="484" height="437" rx="16" fill="#24273c"/>
+    <text x="676" y="187" font-size="22" font-weight="bold">Use one controller</text>
+    <g fill="#bdb3ff" font-size="18" font-weight="bold">
+      <text x="677" y="235">3.3 V USB UART</text>
+      <text x="927" y="235">BLUE PILL</text>
+    </g>
+    <path d="M676 253H1109M676 347H1109M676 497H1109M894 213V565" fill="none" stroke="#494d66"/>
+    <g font-size="24" font-weight="bold">
+      <g fill="#ffc36d"><text x="677" y="304">TXD</text><text x="927" y="304">PA9 · TX</text></g>
+      <text x="677" y="440">GND</text><text x="927" y="440">GND</text>
+      <g fill="#63edca"><text x="677" y="556">RXD</text><text x="927" y="556">PA10 · RX</text></g>
+    </g>
+    <g fill="none" stroke-linejoin="round" stroke-width="4">
+      <path d="M650 296H610l-6 -10 -11 20 -11 -20 -11 20 -11 -20 -11 20 -6 -10H479V315H422V303" stroke="#ffc36d"/>
+      <path d="M142 475V515H553V432H650" stroke="#e3e6f7"/>
+      <path d="M152 301V315H51V548H635" stroke="#63edca"/>
+    </g>
+    <path d="M487 315l18 -9v18Z" fill="#ffc36d" transform="translate(0 -19)"/>
+    <path d="M649 548l-18 -9v18Z" fill="#63edca"/>
+    <circle cx="650" cy="432" r="6" fill="#e3e6f7"/>
+    <text x="576" y="266" font-size="19" text-anchor="middle" fill="#ffc36d" font-weight="bold">1 kΩ</text>
+    <text x="284" y="581" text-anchor="middle" font-size="18" fill="#c2c5d9">×  Leave these three pads disconnected.</text>
+    <path d="M46 606H1134" stroke="#44465b"/>
+    <text x="46" y="639" font-size="19" fill="#f6f6ff">D2 and D11 are candidate positions on my plug. I verified two-way UART in one orientation.</text>
+    <text x="46" y="670" font-size="19" fill="#ffc36d">Verify the pad order with the plug unplugged. Use a common ground. Leave VBUS and charging disconnected.</text>
+  </g>
+</svg>

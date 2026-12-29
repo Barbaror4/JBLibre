@@ -5,7 +5,7 @@ import re
 import time
 from typing import Callable
 
-from .profiles import Profile
+from .profiles import FLIP7_BY_CODE, FLIP7_RS, Profile, display_version
 
 PROMPT = re.compile(rb"^(?:shell>|uart:~\$)[ \t]*", re.I)
 VERSION_LINE = re.compile(rb"ver[ \t]*=[ \t]*([0-9a-f]{8})", re.I)
@@ -33,14 +33,20 @@ class Result:
 class Session:
     """Synchronous transport adapter. The caller owns the port and closes it."""
 
-    def __init__(self, port, profile: Profile, progress: Callable[[str], None] = lambda _: None,
+    def __init__(self, port, profile: Profile | None = None, progress: Callable[[str], None] = lambda _: None,
                  *, clock=time):
         self.port = port
-        self.p = profile
+        self.requested = profile
+        self.pinned = profile
         self.progress = progress
         self.clock = clock
         self.warning_tail = b""
         self.deadline = 0.0
+
+    @property
+    def p(self) -> Profile:
+        # All supported RS builds share the discovery commands and baud rate.
+        return self.pinned or FLIP7_RS
 
     def _guard(self, chunk):
         text = self.warning_tail + re.sub(rb"[\s:]+", b"", chunk.lower())
@@ -159,11 +165,27 @@ class Session:
             raise ProtocolError("Unrecognized console echo. Enter was withheld.")
         return False
 
+    def _identify(self, code: bytes):
+        # Use the first complete reply for this action. Retries and the ATS
+        # handoff must agree, even if the second version is also supported.
+        if self.pinned is not None:
+            if code != self.pinned.version_code:
+                raise ProtocolError(f"Firmware mismatch. Expected {self.pinned.firmware}, "
+                                    f"received {display_version(code)}. No audio request sent.")
+            return
+        build = FLIP7_BY_CODE.get(code)
+        if build is None:
+            raise ProtocolError(f"Unlisted firmware {display_version(code)}. "
+                                "Automatic detection stopped before any audio request.")
+        self.pinned = build
+        suffix = " (experimental)" if build.experimental else ""
+        self.progress(f"Detected {build.firmware}{suffix}")
+
     def _shell_version(self):
         self._write(b"\r")
         data = self._read(1.5, .060, 1.7)
         lines = re.split(rb"[\r\n]+", data)
-        matches = 0
+        codes = []
         for i, raw in enumerate(lines):
             line = PROMPT.sub(b"", raw.strip(b" \t"))
             if not line:
@@ -171,12 +193,13 @@ class Session:
             if i == len(lines) - 1:
                 raise ProtocolError("Incomplete shell reply. No factory key sent.")
             version = VERSION_LINE.fullmatch(line)
-            if i and version and version[1] == self.p.version_code:
-                matches += 1
+            if i and version:
+                codes.append(version[1])
             elif not self._log(line):
-                raise ProtocolError(f"Unexpected shell response. Expected {self.p.firmware}.")
-        if matches != 1:
+                raise ProtocolError("Unexpected shell response. No factory key sent.")
+        if len(codes) != 1:
             raise ProtocolError("No unique, complete firmware version. No factory key sent.")
+        self._identify(codes[0])
 
     def _enter(self, budget):
         retried = set()
@@ -235,12 +258,16 @@ class Session:
                     self._enter(len(self.p.check))
                     entered = True
                     answer = self._version()
-        if answer != self.p.version_reply:
-            raise ProtocolError(f"No exact ATS reply for {self.p.firmware}. Check the selected port and mode.")
+        frame = re.fullmatch(re.escape(self.p.check) + rb"=BT:([0-9a-fA-F]{8})\r\n", answer)
+        if frame:
+            self._identify(frame[1])
+        if self.pinned is None or answer != self.pinned.version_reply:
+            raise ProtocolError("No exact ATS version reply. Check the selected port and mode.")
         return entered, answer
 
     def execute(self, action: Action, *, auto_ats=True) -> Result:
         action = Action(action)
+        self.pinned = self.requested
         self.deadline = self.clock.monotonic() + 18
         entered, version = self._connect(auto_ats)
         replies = [version]

@@ -1,5 +1,5 @@
-// JBLibre v5.1 / Flip 7 RS / Blue Pill F103CB, 8 MHz HSE / STM32duino
-// Select the exact speaker build in Firmware.h. Only 0.7.0.4 is tested.
+// JBLibre v5.2 / Flip 7 RS / Blue Pill F103CB, 8 MHz HSE / STM32duino
+// Firmware is detected on each gesture. Only 0.7.0.4 is hardware-tested.
 // PA10 <- speaker TX. PA9 -> 1k -> speaker RX. Common GND only.
 // PB0 button to GND. PB1 -> 1k -> external LED anode, cathode to GND.
 // Also mirror status to the physical Blue Pill PC13 LED (active low).

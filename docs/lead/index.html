@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JBLibre · My Flip 7 RS UART lead</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10111d;color:#f7f6ff;font:17px/1.55 "Segoe UI",Arial,sans-serif}
+main{max-width:1100px;margin:auto;padding:34px 24px 64px}
+header{display:flex;justify-content:space-between;align-items:center;color:#c6b3ff;letter-spacing:.08em;font-weight:700;font-size:14px}
+header b{font-size:24px;letter-spacing:-.025em;color:#fff}
+h1,h2{line-height:1.17;letter-spacing:-.03em;margin:22px 0 12px}
+h1{font-size:clamp(30px,5vw,50px)}h2{margin-top:40px;font-size:29px}
+p{color:#c8cbdd;max-width:88ch;margin:9px 0 18px}
+strong{color:#fff}a{color:#c5b3ff}
+figure{margin:0}img{display:block;width:100%;border-radius:14px}
+figcaption{color:#bdc2d8;font-size:15px;margin-top:8px}
+.focus{display:grid;grid-template-columns:1.35fr 1fr;align-items:center;gap:26px}
+.zoom{position:relative;aspect-ratio:268/180;overflow:hidden;border-radius:15px;background:#1d2132}
+.zoom img,.zoom svg{position:absolute;display:block;max-width:none}
+.zoom img{width:447.761194%;left:-255.597015%;top:-637.777778%}
+.zoom svg{width:100%;inset:0}
+fieldset{margin:0;border:0;padding:0;min-width:0}
+legend{font-weight:bold;padding:0 0 8px;font-size:19px}
+label{cursor:pointer;display:block;padding:10px 13px;border-radius:10px;background:#22253a;margin:5px 0;border:2px solid transparent}
+label:has(input:checked){border-color:#c5b3ff;background:#302d49}
+label:focus-within{outline:2px solid #fff}
+input{accent-color:#9e81ff;margin:0 7px 0 0}
+label span{display:block;margin:4px 0 0 23px;font-size:15px;color:#c8cbdd}
+.focus:has(#tx:checked) .point:not(.tx),.focus:has(#rx:checked) .point:not(.rx),
+.focus:has(#g:checked) .point:not(.g),.focus:has(#none:checked) .point{display:none}
+.tx{color:#63edca}.rx{color:#ffc36d}.g{color:white}
+.notice{padding:12px 16px;border-left:4px solid #ffc36d;background:#292532;color:#ffdbab;margin:20px 0}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:740px){main{padding:20px 14px}.focus{grid-template-columns:1fr;gap:12px}.photos{grid-template-columns:1fr}.photos img{max-height:460px;object-fit:contain}header{font-size:11px}}
+</style>
+<main>
+<header><b>JBLibre</b><span>FLIP 7 RS &nbsp; / &nbsp; BENCH GUIDE</span></header>
+<h1>How I wired my USB-C plug</h1>
+<p>I salvaged a plug with exposed solder tails and used three enamel wires. This is the four-pad face, with the plug pointing up into my speaker. I counted the twelve thin tails from left to right, skipping the wide tabs.</p>
+<div class="focus">
+<figure>
+ <div class="zoom">
+  <img src="pad-side.png" alt="My plug seen from the four-pad side, pointing up into the Flip 7 RS">
+  <svg viewBox="0 0 268 180" aria-hidden="true" font-family="Segoe UI,Arial,sans-serif" font-weight="bold" font-size="8" text-anchor="middle">
+   <g class="point tx">
+    <path d="M102 65L69 37" stroke="#111427" stroke-width="3"/><path d="M102 65L69 37" stroke="currentColor" stroke-width="1.6"/>
+    <circle cx="106" cy="68" r="3" stroke="#111427" stroke-width="3" fill="none"/><circle cx="106" cy="68" r="3" stroke="currentColor" stroke-width="1.4" fill="none"/>
+    <rect x="26" y="25" width="61" height="16" rx="4" fill="currentColor"/><text x="56.5" y="36" fill="#10111d">D2 · TX?</text>
+   </g>
+   <g class="point rx">
+    <path d="M176 70L208 41" stroke="#111427" stroke-width="3"/><path d="M176 70L208 41" stroke="currentColor" stroke-width="1.6"/>
+    <circle cx="172" cy="74" r="3" stroke="#111427" stroke-width="3" fill="none"/><circle cx="172" cy="74" r="3" stroke="currentColor" stroke-width="1.4" fill="none"/>
+    <rect x="182" y="25" width="61" height="16" rx="4" fill="currentColor"/><text x="212.5" y="36" fill="#10111d">D11 · RX?</text>
+   </g>
+   <g class="point g">
+    <path d="M83 120L55 142" stroke="#111427" stroke-width="3"/><path d="M83 120L55 142" stroke="white" stroke-width="1.6"/>
+    <circle cx="89" cy="115" r="7" stroke="#111427" stroke-width="3" fill="none"/><circle cx="89" cy="115" r="7" stroke="white" stroke-width="1.4" fill="none"/>
+    <rect x="22" y="139" width="62" height="16" rx="4" fill="white"/><text x="53" y="150" fill="#10111d">G · GND</text>
+   </g>
+  </svg>
+ </div>
+ <figcaption>Positions estimated from <a href="pad-side.png">my original photo</a>. D2 and D11 are my own labels for the solder tails.</figcaption>
+</figure>
+<fieldset>
+ <legend>Highlight a wire</legend>
+ <label><input type="radio" name="view" checked>All three wires</label>
+ <label><input type="radio" name="view" id="tx"><b class="tx">Speaker TX candidate · D2</b><span>Second thin tail from the left. Goes to RXD or PA10.</span></label>
+ <label><input type="radio" name="view" id="rx"><b class="rx">Speaker RX candidate · D11</b><span>Second from the right. From TXD or PA9 through 1 kΩ.</span></label>
+ <label><input type="radio" name="view" id="g"><b>Common ground · G</b><span>Leftmost large pad beside G. My shell was isolated.</span></label>
+ <label><input type="radio" name="view" id="none">Hide the markers</label>
+</fieldset>
+</div>
+<div class="notice">Unplug the lead before soldering or checking continuity. Verify each point on your own plug. Keep VBUS and charging disconnected. Stop if the speaker reports moisture.</div>
+<h2>Follow the signal direction</h2>
+<p>I started with just speaker TX and ground. After getting readable logs at <strong>3,000,000 baud, 8N1</strong>, I added the return wire through a 1 kΩ resistor. I used a modified 3.3 V CH341A or a separately powered Blue Pill. Only one transmitter should drive speaker RX.</p>
+<a href="TypeC.svg"><img src="TypeC.svg" alt="Three-wire signal paths for the serial adapter or Blue Pill"></a>
+<h2>My bench photos</h2>
+<div class="photos">
+ <figure><a href="flip7-rs.png"><img src="flip7-rs.png" alt="Purple Flip 7 RS and the salvaged plug"></a><figcaption>My Flip 7 RS with the plug inserted, seen from the component side.</figcaption></figure>
+ <figure><a href="component-side.png"><img src="component-side.png" alt="Close-up of the exposed solder tails and small components"></a><figcaption>The reverse face up close. The numbered positions above apply to the other face.</figcaption></figure>
+ <figure><a href="pad-side.png"><img src="pad-side.png" alt="Four-pad face with the speaker above"></a><figcaption>The four-pad face I used for the drawing. Check the G marking before counting.</figcaption></figure>
+</div>
+<h2>What I could verify</h2>
+<p>I measured about 3.11 V at idle on both candidates. The first proof of TX was readable traffic. A matching version reply confirmed two-way communication. I tested one orientation on my RS with 0.7.0.4. I have not traced both orientations on the RS board.</p>
+<p>The Flip 7 GG service manual shows TX on A2/B2 and RX on A11/B11 on J1, page 20. I used it as a lead. Different plugs can route the tails differently. A series resistor cannot make a 5 V adapter compatible.</p>
+</main>
+</html>

@@ -6,7 +6,7 @@
 class Flip7Control {
  public:
   enum class Result { Unknown, VersionOK, NormalAck, BypassAck, Error };
-  enum class Fault : uint8_t { Link = 1, Shell, ATS, Audio };
+  enum class Fault : uint8_t { Link = 1, Shell, ATS, Audio, Firmware };
   explicit Flip7Control(bool onlyCheck = false, bool automatic = false)
       : checkOnly(onlyCheck), autoEnter(automatic) {}
 
@@ -48,7 +48,7 @@ class Flip7Control {
         // echo alone never authorizes a CR, key event or sound command.
         waitForLogs(now);
         console.observe(c);
-      } else if (phase == Phase::Quiet || c < 0 || !reply[pos] || c != reply[pos]) {
+      } else if (phase == Phase::Quiet || c < 0 || !reply[pos] || !matchByte(c)) {
         // Includes hardware errors, malformed frames and trailing bytes.
         finish(now, Result::Error);
       } else {
@@ -78,6 +78,10 @@ class Flip7Control {
       } else if (!reply[pos] && now - received >= 70) {
         // The speaker polls every 20 ms. Never combine two requests.
         if (phase == Phase::Version) {
+          if (atsLength != sizeof(atsCode)-1 || !console.firmware.accept(atsCode)) {
+            finish(now, Result::Error);
+            return;
+          }
           console.verifiedATS();
           if (checkOnly) finish(now, Result::VersionOK);
           else issue(now, Phase::Restore, port);
@@ -163,6 +167,15 @@ class Flip7Control {
   bool needLog = false, probeSent = false, mayReclassify = false;
   const char *reply = "";
   uint8_t pos = 0;
+  char atsCode[9] = {};
+  uint8_t atsLength = 0;
+
+  bool matchByte(int c) {
+    if (phase != Phase::Version || reply[pos] != '#') return c == reply[pos];
+    if (c < '0' || c > '9' || atsLength >= sizeof(atsCode)-1) return false;
+    atsCode[atsLength++] = static_cast<char>(c);
+    return true;
+  }
 
   bool canReclassify() const {
     return phase == Phase::Version && mayReclassify && pos == 13;
@@ -184,7 +197,9 @@ class Flip7Control {
 
   void finish(uint32_t now, Result result) {
     if (result == Result::Error) {
-      if (phase == Phase::Restore || phase == Phase::Toggle) reason = Fault::Audio;
+      if ((phase == Phase::Console || phase == Phase::Version) && console.firmware.mismatch())
+        reason = Fault::Firmware;
+      else if (phase == Phase::Restore || phase == Phase::Toggle) reason = Fault::Audio;
       else if (phase == Phase::Console) reason = console.awaitingMarker() ? Fault::ATS : Fault::Shell;
       else if (phase == Phase::Version || (phase == Phase::Quiet && probeSent)) reason = Fault::ATS;
       else reason = Fault::Link;
@@ -201,8 +216,9 @@ class Flip7Control {
     const char *cmd;
     switch (next) {
       case Phase::Version:
+        atsLength = 0;
         cmd = "TL_DUT_SW_VER";
-        reply = "TL_DUT_SW_VER=BT:" JBLIBRE_CODE "\r\n";
+        reply = "TL_DUT_SW_VER=BT:########\r\n";
         break;
       case Phase::Restore:
         cmd = "TL_EXIT_SPK_BYPASS";

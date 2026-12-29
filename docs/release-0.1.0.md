@@ -1,6 +1,6 @@
 ## JBLibre 0.1.0 · Private preview
 
-**Tested on Flip 7 RS running 0.7.0.4.** The owner reports success with v5. The new Python and v5.1 implementations have only been tested offline.
+**I tested v5 on my Flip 7 RS running 0.7.0.4.** I tested Python 0.1.0 and v5.1 offline.
 
 **Other versions are experimental and untested.** Select 0.7.1.2, 0.7.2.0, 0.7.6.0 or 0.7.8.1 explicitly in the desktop app or Firmware.h. The Python app also accepts an exact four-part version. Check the [compatibility notes](https://github.com/Barbaror4/JBLibre/blob/v0.1.0/docs/compatibility.md) first.
 

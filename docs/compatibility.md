@@ -1,14 +1,16 @@
 # Flip 7 firmware compatibility
 
-**Tested on one Flip 7 RS with stock 0.7.0.4. All other firmware versions are experimental and untested on hardware.** The owner reported success with the v5 dongle. The new v5.1 parser and Python 0.1.0 have offline test coverage only. Select the exact build already installed. There is no need to install an OTA to use this project.
+**I tested v5 on my Flip 7 RS running stock 0.7.0.4.** I haven't tested any other firmware on hardware. The v5.2 dongle and Python 0.2.0 have passed offline tests. Both automatically recognize all five builds below. You can leave the speaker on its existing firmware.
 
-| Speaker firmware | Saved catalog channel | Build suffix | Arduino selection | Evidence |
+| Speaker firmware | Saved catalog channel | Build suffix | Expected UART code | Evidence |
 | --- | --- | --- | --- | --- |
-| 0.7.0.4 | Portable release | 2605251814 | `0x0704` | Owner-tested v5 on RS, UART captured |
-| 0.7.1.2 | One development | 2607031957 | `0x0712` | Package only |
-| 0.7.2.0 | Portable staging | 2607311443 | `0x0720` | Static application comparison only |
-| 0.7.6.0 | One release | 2611042032 | `0x0760` | Package only |
-| 0.7.8.1 | One staging | 2612151143 | `0x0781` | Package only |
+| 0.7.0.4 | Portable release | 2605251814 | `00070004` | I tested v5 and captured UART replies |
+| 0.7.1.2 | One development | 2607031957 | `00070102` | Package only |
+| 0.7.2.0 | Portable staging | 2607311443 | `00070200` | Static application comparison only |
+| 0.7.6.0 | One release | 2611042032 | `00070600` | Package only |
+| 0.7.8.1 | One staging | 2612151143 | `00070801` | Package only |
+
+I captured the wire code for 0.7.0.4 and inferred the other four from its encoding. In normal mode I check the shell reply before entering ATS. Every retry and the fresh ATS version must agree. In an existing ATS session I use the complete ATS reply alone. Each button action starts detection over, even if the previous one succeeded.
 
 These are the five builds in the available collection. A saved channel label does not establish what a particular speaker can install. Each download matched the saved catalog digest and inventory size. Each embedded manifest identifies `ats2875h_flip7`. Both payloads in each package matched their manifest sizes and CRCs. That verifies container consistency. It cannot establish whether a particular UART is enabled.
 
@@ -33,8 +35,8 @@ The GPIO values describe software configuration. They do not verify physical USB
 ## Trying an experimental build
 
 1. Check your exact model, board revision, lead and installed version. Use just one UART transmitter. Keep playback paused at minimum volume.
-2. In the app, pick the exact version. The CLI accepts `--firmware 0.7.2.0`. The app can also take a typed version with four single decimal digits. Unlisted versions are experimental and assume the same version encoding. The dongle options are listed above.
+2. In the app, leave **Auto-detect firmware** selected. The CLI also defaults to automatic detection. To restrict the app to a particular build, use a named profile or `--firmware 0.7.2.0`. Automatic mode stops on an unlisted version. Only the Python app offers a manual override for an exact four-part build, with one decimal digit per part. This assumes the same protocol and is experimental.
 3. Try **Check connection** or the Arduino **Test** edition first. Both can change factory mode and clear pending input. Neither sends a DSP command. Stop on a moisture or update warning.
-4. Unknown or mismatched replies stop the exchange. If firmware suppresses the factory message, the automatic sequence cannot verify entry. If already in ATS, use the app's manual mode for a version-only check.
+4. A disagreement stops the exchange before any sound request. Three quick flashes and five slow flashes mean I received an unlisted build or inconsistent versions. If firmware suppresses the factory message, the automatic sequence cannot verify entry. If already in ATS, use the app's manual ATS mode for a version-only check. Version detection still works in that mode.
 
 A successful check on a new build verifies that exchange alone. Report the revision, version, adapter, mode and which actions were acknowledged. Redact identifiers. No live audio protection measurements are available.

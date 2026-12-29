@@ -94,18 +94,10 @@ struct Rig {
   }
 };
 
-// The version line, echo and marker match COM53. Delays and log cadence
-// are simulated. The direct ATS replies below are read from saved captures.
+// 0.7.0.4 framing follows the observed session. Other replies are synthetic.
 const std::string query = "user get_ver", key = "app input 0x40001f";
-#if JBLIBRE_FW == 0x0704
-const std::string factory = "[main_input_event_handle:455] factory ats mode";
-#elif JBLIBRE_FW == 0x0720
-const std::string factory = "[main_input_event_handle:464] factory ats mode";
-#else
-// Synthetic line number for builds without an application image.
-const std::string factory = "[main_input_event_handle:513] factory ats mode";
-#endif
-const std::string shellVersion = "\r\nshell> ver=" JBLIBRE_CODE "\n";
+const Frames codes{"00070004", "00070102", "00070200", "00070600", "00070801"};
+std::string code, factory, shellVersion;
 const std::string normalLog = "TX:01 03 14 02 00 0\n";
 
 void startConsole(Rig &r, bool bypass = true) {
@@ -477,7 +469,7 @@ void autoEntry() {
   for (const auto &line : Frames{"1", "455", "464", "99999"}) {
     for (const auto &prompt : Frames{"", "SHELL>", "shell>    ", "uart:~$ "}) {
       Rig r(false,true); identify(r);
-      shellReply(r,"\n"+prompt+" VER\t= " JBLIBRE_CODE "  \r\n");
+      shellReply(r,"\n"+prompt+" VER\t= "+code+"  \r\n");
       echoLine(r,key);
       r.feed("[main_input_event_handle : "+line+" ]\tFactory  ATS mode \r\n");
       r.time(250);
@@ -486,8 +478,8 @@ void autoEntry() {
       assert(r.control.result()==Result::BypassAck);
     }
   }
-  for (const auto &bad : Frames{shellVersion+shellVersion, "\nshell> ver = " JBLIBRE_CODE "x\n",
-                                "\nTX:01 ver = " JBLIBRE_CODE "\n", "\nother>ver=" JBLIBRE_CODE "\n"}) {
+  for (const auto &bad : Frames{shellVersion+shellVersion, "\nshell> ver = "+code+"x\n",
+                                "\nTX:01 ver = "+code+"\n", "\nother>ver="+code+"\n"}) {
     Rig r(false,true); identify(r); r.feed(bad); expectStop(r);
   }
   for (unsigned interval : {273U,437U,467U,508U})
@@ -496,7 +488,7 @@ void autoEntry() {
     Rig r(only,true);
     r.now = UINT32_MAX - (bypass ? 2750U : 1090U);
     identify(r,bypass);
-    shellReply(r,bypass ? shellVersion+normalLog : "\r\r\nver=" JBLIBRE_CODE "\r\nshell> ");
+    shellReply(r,bypass ? shellVersion+normalLog : "\r\r\nver="+code+"\r\nshell> ");
     echoLine(r,key);
     r.feed("\r\nshell> [main_input:70] key 0x40001f\n");
     for (char c : factory) r.feed(std::string(1,c));
@@ -581,8 +573,11 @@ void autoEntry() {
   std::cout << "OK: 1685 log timings, observed shell framing, echo checks, marker, version, fault stops\n";
 }
 
-int main() {
-  versionReply="TL_DUT_SW_VER=BT:" JBLIBRE_CODE "\r\n";
+void replay() {
+  shellVersion = "\r\nshell> ver="+code+"\n";
+  const std::string line = code=="00070004" ? "455" : code=="00070200" ? "464" : "513";
+  factory = "[main_input_event_handle:"+line+"] factory ats mode";
+  versionReply="TL_DUT_SW_VER=BT:"+code+"\r\n";
   normalReply="TL_EXIT_SPK_BYPASS=SUCCESS\r\n";
   toggleReply="TL_SPK_BYPASS=SUCCESS\r\n";
   autoEntry();
@@ -678,4 +673,41 @@ int main() {
     assert(r.control.result() == Result::NormalAck);
   }
   std::cout << "OK: recorded replies, LED patterns, tap/hold, version-only, rollover, debounce, silence, errors, no retries\n";
+}
+
+int main() {
+  Rig shared(true, true);
+  for (const auto &build : codes) {
+    code = build;
+    std::cout << "Replaying " << code << "\n";
+    replay();
+    // One board can move between builds without a reset, even on the fast path.
+    shared.press(false);
+    shared.time(shared.sent.empty() ? 651 : 1);
+    assert(shared.sent.back() == ver);
+    shared.answer(versionReply);
+    assert(shared.control.result()==Result::VersionOK);
+    for (const auto &other : codes) {
+      if (other == code) continue;
+      Rig r(false,true); identify(r); shellReply(r); echoLine(r,key);
+      r.feed(factory); r.time(250);
+      r.feed("TL_DUT_SW_VER=BT:"+other+"\r\n");
+      r.error({"\b","\b",query,"\r",key,"\r",ver});
+      assert(r.control.fault()==Fault::Firmware);
+      Rig retry(false,true); identify(retry); shellReply(retry);
+      retry.time(80); clean(retry,6); echoLine(retry,query);
+      retry.feed("\nver="+other+"\n");
+      expectStop(retry);
+      assert(retry.control.fault()==Fault::Firmware);
+      assert(std::count(retry.sent.begin(),retry.sent.end(),key)==1);
+    }
+  }
+  assert(shared.sent == Frames(codes.size(), ver));
+  for (const auto &bad : Frames{"00070005","0007000", "000700040", "########","00070X04"}) {
+    Rig r;
+    r.request(); r.feed("TL_DUT_SW_VER=BT:"+bad+"\r\n"); r.error({ver});
+    Rig shell(false,true); identify(shell); shell.feed("\nver="+bad+"\n");
+    shell.error({"\b","\b",query,"\r"});
+  }
+  std::cout << "OK: one controller, five builds, cross-version refusal and invalid version fields\n";
 }
