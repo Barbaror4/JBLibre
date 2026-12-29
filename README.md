@@ -46,6 +46,13 @@ I heard stronger bass in bypass. I haven't compared it acoustically with LFM on 
 
 The controller caches the requested mode. A success reply confirms the handler ran. It can't tell me which path the DSP applied, or whether the cached flag survives a restart. [Read the full investigation on USMI](https://usmi.mybb.ru/viewtopic.php?id=97#p4715).
 
+<details>
+<summary>Remember Bluetooth + Volume Down? 👀</summary>
+
+JBL took away the shortcut. Three wires later, [we found a way](https://www.youtube.com/watch?v=HwBTulDs94w&t=24s) :)
+
+</details>
+
 ## Compatibility
 
 | Speaker and firmware | Evidence |
