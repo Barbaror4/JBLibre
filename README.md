@@ -8,6 +8,8 @@ I built JBLibre to switch my Flip 7 RS between normal processing and DSP bypass 
 
 > [!WARNING]
 > **Bypass can permanently damage the drivers.** I haven't established a safe listening level or verified protection against excessive woofer travel or overheating. Pause playback and set the volume to minimum before switching. Avoid high levels and bass sweeps.
+> I am not responsible for any DAMAGE! As this project makes the speaker operate out of its limits. Use at your own CAUTION!
+> Especially be careful about the Woofer driver. 
 >
 > **Unplugging the lead or closing the app does not restore normal processing.** After a restart or a missing reply, assume the mode is unknown. Keep playback paused, reconnect and select **Restore normal** or tap the Control dongle once. Wait for acknowledgment before disconnecting. Never repeat a toggle to recover from a missing reply.
 
