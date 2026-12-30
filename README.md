@@ -2,67 +2,7 @@
 
 I built JBLibre to switch my **JBL Flip 7 RS** between normal audio and DSP bypass without flashing the speaker. Three wires on a salvaged USB-C plug carry UART to a Python desktop app, a command-line tool or a one-button STM32 Blue Pill dongle.
 
-## Independent Research & Legal Notice
 
-JBLibre is an independent, community-driven embedded
-systems research project.
-
-This project is not affiliated with, endorsed by,
-sponsored by, or officially supported by JBL,
-Harman International Industries, Samsung Electronics,
-or Actions Technology.
-
-### Intellectual Property
-
-- No proprietary JBL or Harman firmware is distributed.
-- No proprietary SDKs, manufacturer binaries, boot
-  ROMs, firmware dumps or confidential documents are
-  included in this repository.
-- The published software is independently developed.
-- All trademarks, product names and logos belong to
-  their respective owners and are referenced solely
-  for identification and compatibility purposes.
-
-### Research Purpose
-
-JBLibre was created for educational purposes,
-interoperability research, embedded systems
-experimentation and the study of digital audio
-processing architectures.
-
-The project does not require replacing the original
-speaker firmware.
-
-### Hardware Safety
-
-This software is experimental. Certain operating
-modes may affect manufacturer-defined audio processing
-and speaker protection mechanisms.
-
-Potential risks include excessive driver excursion,
-thermal damage, permanent hardware failure and loss
-of warranty coverage.
-
-No universally safe operating volume has been
-established. Reversibility of software settings does
-not imply reversibility of physical damage.
-
-### Compatibility
-
-Only explicitly documented hardware and firmware
-combinations have been tested. Compatibility with
-other devices or future firmware releases is not
-guaranteed.
-
-### Responsible Disclosure
-
-Manufacturers and security researchers are welcome
-to contact the maintainer privately regarding
-security, safety or intellectual property concerns.
-
-Please do not submit proprietary firmware, extracted
-device credentials, private keys or confidential
-manufacturer materials through issues or pull requests.
 
 ### Project Scope
 
@@ -246,3 +186,78 @@ The [development notes](docs/development.md) cover offline tests and how to add 
 I released the code and documentation under the [MIT License](LICENSE), without warranty. Use JBLibre at your own risk. I retain separate rights to my [bench photos and video](MEDIA.md). Please ask before redistributing them.
 
 JBLibre is an independent project by [Barbaror4](https://github.com/Barbaror4). I have no affiliation with JBL or Harman.
+
+
+### Responsible Disclosure
+
+Manufacturers and security researchers are welcome
+to contact the maintainer privately regarding
+security, safety or intellectual property concerns.
+
+Please do not submit proprietary firmware, extracted
+device credentials, private keys or confidential
+manufacturer materials through issues or pull requests.
+
+**Contact:** [@barbaror4](https://t.me/barbaror4) on Telegram, for security, safety and compatibility reports. This isn't a repair or support service — for general questions, please open an issue instead.
+
+## Independent Research & Legal Notice
+
+JBLibre is an independent, community-driven embedded
+systems research project.
+
+This project is not affiliated with, endorsed by,
+sponsored by, or officially supported by JBL,
+Harman International Industries, Samsung Electronics,
+or Actions Technology.
+
+### Intellectual Property
+
+- No proprietary JBL or Harman firmware is distributed.
+- No proprietary SDKs, manufacturer binaries, boot
+  ROMs, firmware dumps or confidential documents are
+  included in this repository.
+- The published software is independently developed.
+- All trademarks, product names and logos belong to
+  their respective owners and are referenced solely
+  for identification and compatibility purposes.
+
+### Research Purpose
+
+JBLibre was created for educational purposes,
+interoperability research, embedded systems
+experimentation and the study of digital audio
+processing architectures.
+
+The project does not require replacing the original
+speaker firmware.
+
+### Hardware Safety
+
+This software is experimental. Certain operating
+modes may affect manufacturer-defined audio processing
+and speaker protection mechanisms.
+
+Potential risks include excessive driver excursion,
+thermal damage, permanent hardware failure and loss
+of warranty coverage.
+
+No universally safe operating volume has been
+established. Reversibility of software settings does
+not imply reversibility of physical damage.
+
+### Compatibility
+
+Only explicitly documented hardware and firmware
+combinations have been tested. Compatibility with
+other devices or future firmware releases is not
+guaranteed.
+
+### Responsible Disclosure
+
+Manufacturers and security researchers are welcome
+to contact the maintainer privately regarding
+security, safety or intellectual property concerns.
+
+Please do not submit proprietary firmware, extracted
+device credentials, private keys or confidential
+manufacturer materials through issues or pull requests.
