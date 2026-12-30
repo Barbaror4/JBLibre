@@ -64,6 +64,19 @@ Please do not submit proprietary firmware, extracted
 device credentials, private keys or confidential
 manufacturer materials through issues or pull requests.
 
+### Project Scope
+
+JBLibre operates through functionality already present
+in the original speaker firmware.
+
+- No replacement speaker firmware is installed.
+- No speaker firmware flashing is required.
+- No proprietary manufacturer software is distributed.
+- Development and testing were conducted on personally
+  owned hardware.
+
+JBLibre is intended for use only with devices you own
+or have explicit permission to test.
 
 **[Latest release](https://github.com/Barbaror4/JBLibre/releases/latest)** · [Choose a download](#downloads) · [Wiring](#my-usb-c-lead) · [Manual ATS entry](#if-auto-ats-fails) · [My research on USMI](https://usmi.mybb.ru/viewtopic.php?id=97#p4715)
 
