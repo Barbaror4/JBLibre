@@ -6,6 +6,16 @@ I built JBLibre to switch my Flip 7 RS between normal processing and DSP bypass 
 
 [Watch the demo](https://www.youtube.com/watch?v=HwBTulDs94w) · [Latest release](https://github.com/Barbaror4/JBLibre/releases/latest) · [Downloads](#downloads) · [Wiring](#my-usb-c-lead) · [Desktop app](#desktop-app) · [STM32 dongle](#stm32-dongle-v53) · [Research notes](https://usmi.mybb.ru/viewtopic.php?id=97#p4715)
 
+
+
+<p align="center">
+  <img src="docs/lead/flip7-rs.png" width="32%" alt="My JBL Flip 7 RS">
+  <img src="docs/lead/pad-side.png" width="28%" alt="Pad side of the salvaged USB-C plug">
+  <img src="docs/desktop.png" width="36%" alt="JBLibre desktop controls">
+</p>
+
+[First bass test at 0:24](https://www.youtube.com/watch?v=HwBTulDs94w&t=24s) · [Second bass test at 0:58](https://www.youtube.com/watch?v=HwBTulDs94w&t=58s)
+
 > [!WARNING]
 > **Risk of permanent hardware damage — use at your own risk.**
 >
@@ -43,15 +53,8 @@ I built JBLibre to switch my Flip 7 RS between normal processing and DSP bypass 
 > or communication failure, treat the current mode as unknown.
 > Keep playback paused until normal processing is restored and
 > acknowledged.
-
-<p align="center">
-  <img src="docs/lead/flip7-rs.png" width="32%" alt="My JBL Flip 7 RS">
-  <img src="docs/lead/pad-side.png" width="28%" alt="Pad side of the salvaged USB-C plug">
-  <img src="docs/desktop.png" width="36%" alt="JBLibre desktop controls">
-</p>
-
-[First bass test at 0:24](https://www.youtube.com/watch?v=HwBTulDs94w&t=24s) · [Second bass test at 0:58](https://www.youtube.com/watch?v=HwBTulDs94w&t=58s)
-
+>
+> 
 ## Project scope
 
 JBLibre uses a function already present in the speaker's stock firmware. The STM32 sketch runs on the **external dongle**. The speaker keeps its original firmware and the project distributes no proprietary manufacturer software.
