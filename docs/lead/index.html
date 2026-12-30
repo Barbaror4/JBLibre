@@ -75,9 +75,11 @@ label span{display:block;margin:4px 0 0 23px;font-size:15px;color:#c8cbdd}
 <h2>Follow the signal direction</h2>
 <p>I started with just speaker TX and ground. After getting readable logs at <strong>3,000,000 baud, 8N1</strong>, I added the return wire through a 1 kΩ resistor. I used a modified 3.3 V CH341A or a separately powered Blue Pill. Only one transmitter should drive speaker RX.</p>
 <a href="TypeC.svg"><img src="TypeC.svg" alt="Three-wire signal paths for the serial adapter or Blue Pill"></a>
-<h2>If Auto ATS fails on the Flip 7 RS</h2>
+<h2>Windows app 0.5.3</h2>
+<p>Start the Flip 7 RS normally with playback paused and the volume at minimum. Keep the Blue Pill disconnected. Select your adapter and use <strong>Listen 5 s</strong>, then <strong>Check firmware</strong>. The Windows app needs the normal console. If ATS is active, unplug the lead, restart normally, reconnect and check firmware again.</p>
+<h2>Older ATS controller only · v5.3 Blue Pill or Python 0.3.1</h2>
 <p>Pause playback and set volume to minimum. Wait for the attempt to finish. If the speaker is on in normal mode, hold <strong>Bluetooth + Volume Up (+) + Volume Down (−)</strong> together for <strong>about 10 seconds</strong>, then release. Leave Play and Power alone. Skip the buttons if ATS is already active.</p>
-<p><strong>PC</strong> · Uncheck Auto ATS and click Check connection to verify the version without changing audio.</p>
+<p><strong>Python 0.3.1</strong> · Uncheck Auto ATS and click Check connection to verify the version without changing audio.</p>
 <p><strong>Blue Pill</strong> · Tap PB0 once. Test checks the version and flashes four times. Control requests normal processing and flashes twice on acknowledgment.</p>
 <h2>My bench photos</h2>
 <div class="photos">

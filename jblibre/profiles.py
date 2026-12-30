@@ -3,12 +3,6 @@ from dataclasses import dataclass, replace
 import re
 
 
-FACTORY = re.compile(
-    rb"\[main_input_event_handle[ \t]*:[ \t]*[0-9]{1,5}[ \t]*\]"
-    rb"[ \t]+factory[ \t]+ats[ \t]+mode[ \t]*(?=[\r\n]|\Z)", re.I
-)
-
-
 @dataclass(frozen=True)
 class Profile:
     key: str
@@ -17,62 +11,52 @@ class Profile:
     baud: int
     version_code: bytes
     query: bytes
-    entry: bytes
-    marker: bytes
-    log_prefixes: tuple[bytes, ...]
-    check: bytes
-    normal: bytes
     toggle: bytes
+    log_prefixes: tuple[bytes, ...]
     experimental: bool = False
-    marker_format: re.Pattern[bytes] | None = None
 
     def __post_init__(self):
-        messages = (self.query, self.entry, self.check, self.normal, self.toggle)
-        if len(set(messages)) != len(messages) or any(
+        if self.query == self.toggle or any(
             not msg or len(msg) > 64 or not all(32 <= b <= 126 for b in msg)
-            for msg in messages
+            for msg in (self.query, self.toggle)
         ):
             raise ValueError("Use distinct printable commands without terminators.")
-        if not self.marker or not self.log_prefixes or not all(self.log_prefixes):
-            raise ValueError("An entry marker and nonempty log prefixes are required.")
-        if not self.version_code or not self.version_code.isalnum() or self.baud <= 0:
-            raise ValueError("Missing version code or invalid baud rate.")
-
-    @property
-    def version_reply(self) -> bytes:
-        return self.check + b"=BT:" + self.version_code + b"\r\n"
+        if not self.log_prefixes or not all(self.log_prefixes):
+            raise ValueError("Missing console log prefixes.")
+        if (not re.fullmatch(rb"[0-9a-fA-F]{8}", self.version_code)
+                or self.version_code.lower() in (b"00000000", b"ffffffff") or self.baud <= 0):
+            raise ValueError("Invalid version code or baud rate.")
 
     @property
     def name(self) -> str:
         suffix = "  ·  Experimental" if self.experimental else ""
         return f"{self.model}  /  {self.firmware}{suffix}"
 
-    def has_marker(self, data: bytes) -> bool:
-        if self.marker_format is not None:
-            return bool(self.marker_format.search(data))
-        return self.marker in data
-
-
-FLIP7_MANUAL_ATS = ("With the speaker on in normal mode, hold Bluetooth + Volume Up + Volume Down "
-                    "together for 10 seconds, then release.")
 
 FLIP7_RS = Profile(
     key="flip7-rs", model="Flip 7 RS", firmware="0.7.0.4", baud=3_000_000,
     version_code=b"00070004",
-    query=b"user get_ver", entry=b"app input 0x40001f",
-    marker=b"[main_input_event_handle:455] factory ats mode",
-    marker_format=FACTORY,
+    query=b"user get_ver", toggle=b"app input 0x400020",
     log_prefixes=(b"TX:01 ", b"RX:04 ", b"[battery:", b"[logic_mcu",
                   b"[_logic_mcu", b"[ls8a10049t:", b"[hm_flip7",
                   b"sgm41513 ", b"[sgm41513", b"<ct-i>", b"<md>pcm:", b"<md>playback:",
                   b"ntc_adc=", b"=>  v_ntc2=", b"le_afh_map: "),
-    check=b"TL_DUT_SW_VER", normal=b"TL_EXIT_SPK_BYPASS", toggle=b"TL_SPK_BYPASS",
 )
+FLIP7_BUILDS = ("0.7.0.4", "0.7.1.2", "0.7.2.0", "0.7.6.0", "0.7.8.1")
 
-# Values are source-line numbers in the log, not firmware identifiers.
-# None means the diagnostic line is unknown.
-FLIP7_LINES = {"0.7.0.4": 455, "0.7.1.2": None, "0.7.2.0": 464,
-               "0.7.6.0": None, "0.7.8.1": None}
+
+BENCH_BUILDS = frozenset(("0.7.0.4", "0.7.6.0"))
+
+# No query or audio command is defined for Charge 6. These are the two
+# catalog versions encoded like Flip 7, not verified Charge 6 wire replies.
+CHARGE6_PREVIEW = "Charge 6 GG-AQ  /  Coming later  ·  Locked"
+CHARGE6_NOTICE = ("Charge 6 support is pending. The retail DSP command and UART "
+                  "levels are unverified. Do not use a Flip 7 profile.")
+CHARGE6_CODES = frozenset((b"03000701", b"05000301"))
+
+
+class ReservedModel(ValueError):
+    """This model has a preview but no active controller."""
 
 
 def flip7_profile(firmware: str) -> Profile:
@@ -82,12 +66,15 @@ def flip7_profile(firmware: str) -> Profile:
     if not re.fullmatch(r"[0-9](?:\.[0-9]){3}", firmware):
         raise ValueError("Enter a Flip 7 version with four single digits, such as 0.7.6.0.")
     digits = firmware.replace(".", "")
+    code = bytes(map(int, digits)).hex().encode()
+    if code in CHARGE6_CODES:
+        raise ReservedModel(CHARGE6_NOTICE)
     return replace(FLIP7_RS, key="flip7-rs-" + digits, firmware=firmware,
-                   version_code=bytes(map(int, digits)).hex().encode(),
-                   experimental=True)
+                   version_code=code,
+                   experimental=firmware not in BENCH_BUILDS)
 
 
-FLIP7_BY_CODE = {p.version_code: p for p in map(flip7_profile, FLIP7_LINES)}
+FLIP7_BY_CODE = {p.version_code: p for p in map(flip7_profile, FLIP7_BUILDS)}
 PROFILES = {p.key: p for p in FLIP7_BY_CODE.values()}
 
 

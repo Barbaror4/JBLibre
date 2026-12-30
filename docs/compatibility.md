@@ -1,18 +1,31 @@
-# Flip 7 firmware compatibility
+# Windows 0.5.3 compatibility
 
-**I tested the v5.3 Control dongle and Python 0.3.0 on my Flip 7 RS running stock 0.7.0.4.** That's one unit and one firmware. I haven't tested any other build on hardware. Both tools recognize the five versions below by default. You can leave the speaker on its existing firmware.
+## Flip 7 RS
+
+I tested one Flip 7 RS with a CH341A, first on 0.7.0.4 and then on 0.7.6.0. I heard additional bass and no voice prompt after the original bypass request. I used diagnostic builds to capture both requests after the update. I then tested the 0.5.3 Windows app on this speaker. The earlier v5.3 dongle uses the ATS protocol. Its [compatibility notes](https://github.com/Barbaror4/JBLibre/blob/v0.3.1/docs/compatibility.md) are separate.
 
 | Speaker firmware | Saved catalog channel | Build suffix | Expected UART code | Evidence |
 | --- | --- | --- | --- | --- |
-| 0.7.0.4 | Portable release | 2605251814 | `00070004` | I tested Python 0.3.0 and v5.3 Control |
+| 0.7.0.4 | Portable release | 2605251814 | `00070004` | Direct key, event 63 and path 1 observed |
 | 0.7.1.2 | One development | 2607031957 | `00070102` | Package only |
 | 0.7.2.0 | Portable staging | 2607311443 | `00070200` | Static application comparison only |
-| 0.7.6.0 | One release | 2611042032 | `00070600` | Package only |
+| 0.7.6.0 | One release | 2611042032 | `00070600` | Version, bypass (63 → 1) and normal (62 → 0) logged |
 | 0.7.8.1 | One staging | 2612151143 | `00070801` | Package only |
 
-I captured the wire code for 0.7.0.4 and inferred the other four from its encoding. In normal mode I check the shell reply before entering ATS. Every retry and the fresh ATS version must agree. In an existing ATS session I use the complete ATS reply alone. Each button action starts detection over, even if the previous one succeeded.
+I captured the wire codes for 0.7.0.4 and 0.7.6.0 and inferred the other three from their encoding. The Windows app verifies the normal shell version on every check and toggle. A repeated version check within one action must agree with the first.
 
 These are the five builds in the available collection. A saved channel label does not establish what a particular speaker can install. Each download matched the saved catalog digest and inventory size. Each embedded manifest identifies `ats2875h_flip7`. Both payloads in each package matched their manifest sizes and CRCs. That verifies container consistency. It cannot establish whether a particular UART is enabled.
+
+## What changed on 0.7.6.0
+
+A valid reply could arrive alongside Bluetooth audio status, LED, scan, RSSI or FAPS timing messages. My original 0.4.1 app sometimes stopped during these checks. The diagnostic parser recognized the added records. One return attempt stopped before sending the toggle. In the successful capture, the tool cleared interrupted input and verified the firmware again before submitting once.
+
+| Request | Event and source line | Path | DSP communication OK after Enter |
+| --- | --- | --- | --- |
+| Bypass | 63 at `main_input_event_handle:740` | 1 | 17.023 ms |
+| Normal | 62 at `main_input_event_handle:742` | 0 | 14.552 ms |
+
+The timings include USB buffering and describe these two captures only. Each request had the same key log. The optional OK followed the path. Neither that message nor the path measures the live audio output.
 
 ## Where the two available applications agree
 
@@ -22,21 +35,15 @@ Offsets refer to the application image, in hexadecimal. These observations come 
 | --- | --- | --- |
 | GPIO2 and GPIO3 table, both entries `0x827` | `0x12BD10` | `0x134EC0` |
 | UART_0 device registration, 3,000,000 baud | `0x111494` | `0x118FC4` |
-| Version handler | `0x505F8` | `0x5777C` |
-| Toggle handler | `0x50A94` | `0x57C18` |
-| Restore handler | `0x50AAC` | `0x57C30` |
-| Main-view key row, key 31 with hold mask, message 37 | `0x1156B4` | `0x11D684` |
-| Factory entry diagnostic line | 455 | 464 |
 
-The two command tables have the same three relevant command names. The toggle and restore handlers have matching instruction sequences around their respective calls. In the second build the logging routine receives 232 shifted left once, giving 464. The older dongle looked for a literal 455. Even on matching firmware, logs can be disabled or interleaved with other output.
+My older comparison covered the factory protocol. It did not establish the normal-shell key route on 0.7.2.0. The current code expects `app input 0x400020` to select the same handler as it does on 0.7.0.4. A different firmware could ignore it or do something else. A matching version alone cannot prove the action is safe.
 
 The GPIO values describe software configuration. They do not verify physical USB-C routing, supply voltage or whether an alternate board connects both directions. There is no verified Charge, Xtreme, Boombox or other Flip profile here.
 
-## Trying an experimental build
+## Unlisted builds and other models
 
-1. Check your exact model, board revision, lead and installed version. Use just one UART transmitter. Keep playback paused at minimum volume.
-2. Leave **Auto-detect firmware** selected for the five listed builds. For another build, choose **Any version** in the app or pass `--any-version` on the CLI. On the Blue Pill, hold PB0 at power-up and release while lit between two and five seconds. Five quick idle flashes confirm Any version. The app also offers a manual override for an exact four-part build, with one decimal digit per part.
-3. Try **Check connection** or the Arduino **Test** edition first. Both can change factory mode and clear pending input. Neither sends a DSP command. Stop on a moisture or update warning.
-4. Any version accepts unlisted codes using the same eight-hex-digit format. Three quick flashes followed by five slow flashes indicate an unlisted build in default mode, an invalid placeholder or conflicting versions. If firmware suppresses the factory message, the automatic sequence cannot verify entry. If already in ATS, use the app's manual ATS mode for a version-only check. Version detection still works in that mode.
+The default setting recognizes the five Flip 7 RS versions above. To require one build, select it or type a four-part version with one digit per part. **Any version** accepts unlisted Flip 7 RS firmware but still requires a complete, consistent reply. A successful check verifies only that exchange.
 
-A successful check on a new build verifies that exchange alone. Report the revision, version, adapter, mode and which actions were acknowledged. Redact identifiers. No live audio protection measurements are available.
+**Charge 6 GG-AQ is a locked preview.** Selecting it disables serial actions. I have no confirmation of the retail UART command, pinout, voltage or baud rate on this model. The app excludes 3.0.7.1 and 5.0.3.1 in Flip 7 format as a precaution. Those exclusions cannot identify every other model.
+
+For a compatibility report, include the exact model, hardware revision, firmware, adapter and displayed result. Keep private captures, Bluetooth addresses and serial numbers out of reports.

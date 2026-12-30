@@ -6,7 +6,7 @@ from hashlib import sha256
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dist"
 SKETCH = ROOT / "dongle" / "JBLibre"
-PYTHON = ("__init__.py", "__main__.py", "profiles.py", "protocol.py", "ports.py", "gui.py")
+PYTHON = ("__init__.py", "__main__.py", "profiles.py", "protocol.py", "ports.py", "gui.py", "diagnostics.py", "telemetry.py")
 LEAD = ("index.html", "TypeC.svg", "flip7-rs.png", "component-side.png", "pad-side.png")
 
 
@@ -28,14 +28,15 @@ def main():
     OUT.mkdir(exist_ok=True)
     notices = {name: (ROOT / name).read_bytes() for name in ("LICENSE", "MEDIA.md")}
     guide = {"docs/lead/" + n: (ROOT / "docs" / "lead" / n).read_bytes() for n in LEAD}
-    archive("JBLibre-USB-C-Guide-0.3.1", {"JBLibre-Guide/" + Path(k).name: v for k, v in (guide | notices).items()})
+    archive("JBLibre-USB-C-Guide-0.5.3", {"JBLibre-Guide/" + Path(k).name: v for k, v in (guide | notices).items()})
     desktop = {"jblibre/" + n: (ROOT / "jblibre" / n).read_bytes() for n in PYTHON}
     desktop.update(guide | notices)
     for name in ("pyproject.toml", "docs/desktop.png", "docs/compatibility.md", "Start JBLibre.cmd"):
         desktop[name] = (ROOT / name).read_bytes()
     desktop["Start JBLibre.cmd"] = desktop["Start JBLibre.cmd"].replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
     desktop["README.md"] = (ROOT / "README.md").read_bytes().split(b"## STM32 dongle v5")[0]
-    archive("JBLibre-Python-0.3.1", {"JBLibre/" + k: v for k, v in desktop.items()})
+    desktop["docs/development.md"] = (ROOT / "docs/development.md").read_bytes()
+    archive("JBLibre-Python-0.5.3", {"JBLibre/" + k: v for k, v in desktop.items()})
     names = ("JBLibre.ino", "Control.h", "BluePillLink.h", "ConsoleEntry.h", "Firmware.h", "README.md", "Wiring.svg")
     files = {"JBLibre/" + n: (SKETCH / n).read_bytes() for n in names}
     files.update({"JBLibre/" + k: v for k, v in (guide | notices).items()})

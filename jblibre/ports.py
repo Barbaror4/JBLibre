@@ -44,7 +44,7 @@ def normalize_port(name: str) -> str:
 
 def open_port(name: str, baud: int):
     device = normalize_port(name)
-    port = serial.Serial(port=None, baudrate=baud, timeout=.008, write_timeout=.5,
+    port = serial.Serial(port=None, baudrate=baud, timeout=.004, write_timeout=.5,
                          bytesize=8, parity="N", stopbits=1,
                          xonxoff=False, rtscts=False, dsrdtr=False)
     port.dtr = port.rts = False
