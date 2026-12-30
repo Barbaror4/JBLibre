@@ -2,7 +2,7 @@
 
 I built JBLibre to switch my **JBL Flip 7 RS** between normal audio and DSP bypass without flashing the speaker. Three wires on a salvaged USB-C plug carry UART to a Python desktop app, a command-line tool or a one-button STM32 Blue Pill dongle.
 
-## Independent Research & Legal Notice!
+## Independent Research & Legal Notice
 
 JBLibre is an independent, community-driven embedded
 systems research project.
