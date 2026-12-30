@@ -7,11 +7,42 @@ I built JBLibre to switch my Flip 7 RS between normal processing and DSP bypass 
 [Watch the demo](https://www.youtube.com/watch?v=HwBTulDs94w) · [Latest release](https://github.com/Barbaror4/JBLibre/releases/latest) · [Downloads](#downloads) · [Wiring](#my-usb-c-lead) · [Desktop app](#desktop-app) · [STM32 dongle](#stm32-dongle-v53) · [Research notes](https://usmi.mybb.ru/viewtopic.php?id=97#p4715)
 
 > [!WARNING]
-> **Bypass can permanently damage the drivers.** I haven't established a safe listening level or verified protection against excessive woofer travel or overheating. Pause playback and set the volume to minimum before switching. Avoid high levels and bass sweeps.
-> I am not responsible for any DAMAGE! As this project makes the speaker operate out of its limits. Use at your own CAUTION!
-> Especially be careful about the Woofer driver. 
+> **Risk of permanent hardware damage — use at your own risk.**
 >
-> **Unplugging the lead or closing the app does not restore normal processing.** After a restart or a missing reply, assume the mode is unknown. Keep playback paused, reconnect and select **Restore normal** or tap the Control dongle once. Wait for acknowledgment before disconnecting. Never repeat a toggle to recover from a missing reply.
+> JBLibre is experimental software intended for independent research,
+> education and controlled experimentation.
+>
+> DSP bypass may allow the speaker to operate beyond its intended
+> mechanical, electrical and thermal limits. Certain manufacturer-defined
+> protection mechanisms may be altered or rendered ineffective.
+>
+> Potential consequences include:
+> - Excessive woofer excursion (Xmax)
+> - Voice coil overheating or failure
+> - Passive radiator or suspension damage
+> - Amplifier overload and permanent hardware damage
+>
+> **The woofer is particularly vulnerable to excessive low-frequency
+> excursion.** No safe operating volume or frequency range has been
+> established.
+>
+> Always pause playback and reduce the volume to minimum before
+> switching modes. Avoid high-volume playback, sustained test tones
+> and low-frequency sweeps.
+>
+> **Software reversibility does not imply hardware reversibility.**
+> Restoring normal DSP processing cannot undo physical damage.
+>
+> This project is provided AS IS, without warranty of any kind.
+> To the extent permitted by applicable law, the author and contributors
+> disclaim liability for damage, loss or other consequences arising
+> from its use.
+>
+> **Important:** Disconnecting the adapter or closing the application
+> does not automatically restore normal processing. After a restart
+> or communication failure, treat the current mode as unknown.
+> Keep playback paused until normal processing is restored and
+> acknowledged.
 
 <p align="center">
   <img src="docs/lead/flip7-rs.png" width="32%" alt="My JBL Flip 7 RS">
