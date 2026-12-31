@@ -1,0 +1,8 @@
+COM53   /   30 Dec 2026   /   17:57:42   /   5.009 s
+14,007 bytes received, 0 sent. Selected RX lines in order. Other lines omitted.
+
+[battery:360] APP:45,LED:45,Bv:3639
+[comm_interface:152] vol 14, gain -21.0dB
+sgm41513 disable charge.
+[battery:752] CAP = 45
+[comm_interface:152] vol 13, gain -23.0dB

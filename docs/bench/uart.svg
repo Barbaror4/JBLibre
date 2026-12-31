@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="800" viewBox="0 0 1440 800" role="img" aria-labelledby="title desc">
+  <title id="title">Flip 7 RS to my modified CH341A — bench wiring</title>
+  <desc id="desc">D2 and D11 are local names on my salvaged plug. Speaker TX goes to adapter RXD. Speaker RX comes from adapter TXD through a 1 kilohm resistor. The G pad goes to GND. All other pads are open. The speaker runs on battery. The adapter uses 3.3 V logic.</desc>
+  <defs>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.35" fill="#d6d8d6"/>
+    </pattern>
+    <g id="nc" fill="none" stroke="#9c4525" stroke-width="3">
+      <path d="M-9 -9 L9 9 M-9 9 L9 -9"/>
+    </g>
+    <style>
+      text { font-family: Arial, sans-serif; fill: #142530 }
+      .id { font-family: Consolas, monospace; font-size: 24px; letter-spacing: 1px }
+      .body { font-size: 27px } .part { font-weight: bold; font-size: 32px }
+      .pin { font: bold 32px Consolas, monospace }
+      .a { fill: #006b61 } .b { fill: #653298 } .muted { fill: #485761 }
+    </style>
+  </defs>
+  <rect width="1440" height="800" fill="#faf9f4"/>
+  <path d="M0 112H1440V659H0Z" fill="url(#dots)"/>
+  <path d="M52 112H1388M52 659H1388" stroke="#142530" stroke-width="2"/>
+  <text x="54" y="75" font-size="45" font-weight="bold">My Flip 7 RS UART lead</text>
+  <text class="id" x="1386" y="72" text-anchor="end">3,000,000 BAUD  /  8N1  /  NO FLOW CONTROL</text>
+  <g fill="#fff" stroke="#142530" stroke-width="3">
+    <rect x="60" y="168" width="360" height="437"/>
+    <rect x="1020" y="168" width="360" height="437"/>
+    <path d="M60 273H420M1020 273H1380"/>
+  </g>
+  <text x="86" y="211" class="part">J1 · Flip 7 RS</text>
+  <text x="86" y="250" class="body muted">Salvaged USB-C plug</text>
+  <text x="1046" y="211" class="part">J2 · CH341A</text>
+  <text x="1046" y="250" class="body muted">3.3 V mod   /   UART</text>
+  <g class="pin">
+    <text x="88" y="346" class="a">D2</text><text x="392" y="346" text-anchor="end" class="a">TX</text>
+    <text x="88" y="442" class="b">D11</text><text x="392" y="442" text-anchor="end" class="b">RX</text>
+    <text x="88" y="526">G</text><text x="392" y="526" text-anchor="end">GND</text>
+    <text x="1048" y="346" class="a">RXD</text>
+    <text x="1048" y="442" class="b">TXD</text>
+    <text x="1048" y="526">GND</text>
+    <text x="392" y="586" text-anchor="end" class="muted">VBUS</text>
+    <text x="1048" y="586" class="muted">VCC</text>
+  </g>
+  <g fill="none" stroke-width="4" stroke-linejoin="round">
+    <path stroke="#006b61" d="M420 336H1020"/>
+    <path stroke="#653298" d="M420 432H636l12 -18 24 36 24 -36 24 36 24 -36 24 36 24 -36 12 18H1020"/>
+    <path stroke="#142530" d="M420 516H1020 M720 516V546 M691 546H749 M701 556H739 M711 566H729 M420 576H474 M1020 576H966"/>
+  </g>
+  <path class="a" d="M912 323l29 13 -29 13Z"/>
+  <path class="b" d="M528 419l-29 13 29 13Z"/>
+  <g fill="#fff" stroke-width="4">
+    <g stroke="#006b61"><circle cx="420" cy="336" r="7"/><circle cx="1020" cy="336" r="7"/></g>
+    <g stroke="#653298"><circle cx="420" cy="432" r="7"/><circle cx="1020" cy="432" r="7"/></g>
+    <g stroke="#142530"><circle cx="420" cy="516" r="7"/><circle cx="1020" cy="516" r="7"/></g>
+  </g>
+  <circle cx="720" cy="516" r="6" fill="#142530"/>
+  <use href="#nc" x="474" y="576"/><use href="#nc" x="966" y="576"/>
+  <g text-anchor="middle" class="body">
+    <text x="720" y="312" class="a">Speaker logs</text>
+    <text x="720" y="392" class="b" font-weight="bold">R1 · 1 kΩ</text>
+    <text x="720" y="499">Common ground</text>
+    <text x="720" y="607" fill="#9c4525">Leave both power pins open</text>
+  </g>
+  <text x="54" y="711" class="body" font-weight="bold">D2 and D11 are my labels. Count only the 12 narrow tails from the left, four-pad face up, tip at the top.</text>
+  <text x="54" y="757" class="body">Speaker on battery. Adapter on PC USB. Leave every other pin open. R1 cannot convert 5 V to 3.3 V.</text>
+</svg>

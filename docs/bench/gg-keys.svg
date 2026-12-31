@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-labelledby="title desc">
+<title id="title">KEY Board SCH | Flip 7 GG</title>
+<desc id="desc">Flip 7 GG J3 key board. TP20 is the supply, TP19 is play, TP18 is volume up, TP17 is volume down, TP16 is ground. Normally open contacts S3, S4 and S5 connect their respective key nets to the 3.3 volt rail.</desc>
+<style>text{font-family:Consolas,monospace;fill:#111d2a} .ui{font-family:Arial,sans-serif} .tx{fill:#00664e}.rx{fill:#5922a0}.dim{fill:#43556b}.line{fill:none;stroke:#182435;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}</style>
+<rect width="1600" height="900" fill="white"/>
+<text x="50" y="64" font-size="47" text-anchor="start" class="ui" font-weight="bold">KEY Board SCH</text>
+<text x="1550" y="58" font-size="25" text-anchor="end" class="dim">FLIP 7 GG   /   SERVICE MANUAL   /   p. 18</text>
+<path class="line" d="M50 99H1550 M50 752H1550" />
+<text x="50" y="808" font-size="32" text-anchor="start" class="ui" font-weight="bold">I could request bypass without pressing Play or either volume key.</text>
+<text x="50" y="858" font-size="27" text-anchor="start" class="ui dim">My PC sent a key event through the console. I didn’t have to connect a wire to this board.</text>
+<text x="110" y="255" font-size="32" text-anchor="middle" class="" font-weight="bold">J3</text>
+<path class="line" d="M54 275H184V644H54Z" />
+<text x="230" y="181" font-size="22" text-anchor="start" class="dim">TEST POINTS</text>
+<text x="119" y="324" font-size="26" text-anchor="middle" class="">J3-5</text>
+<text x="243" y="230" font-size="22" text-anchor="middle" class="dim">TP20</text>
+<path class="line" d="M243 253V315 M184 315H608" />
+<circle cx="243" cy="253" r="7" fill="#182435" stroke="#182435" stroke-width="2.3"/>
+<circle cx="243" cy="315" r="4" fill="#182435" stroke="#182435" stroke-width="2.3"/>
+<path class="line" d="M608 305h30l11 10 -11 10h-30Z" />
+<text x="665" y="323" font-size="25" text-anchor="start" class="">VCC_BT&amp;IO_3.3V-1</text>
+<text x="119" y="397" font-size="26" text-anchor="middle" class="">J3-2</text>
+<text x="320" y="230" font-size="22" text-anchor="middle" class="dim">TP19</text>
+<path class="line" d="M320 253V388 M184 388H608" />
+<circle cx="320" cy="253" r="7" fill="#182435" stroke="#182435" stroke-width="2.3"/>
+<circle cx="320" cy="388" r="4" fill="#182435" stroke="#182435" stroke-width="2.3"/>
+<path class="line" d="M608 378h30l11 10 -11 10h-30Z" />
+<text x="665" y="396" font-size="25" text-anchor="start" class="">KEY_PLAY-2</text>
+<text x="119" y="470" font-size="26" text-anchor="middle" class="">J3-3</text>
+<text x="397" y="230" font-size="22" text-anchor="middle" class="dim">TP18</text>
+<path class="line" d="M397 253V461 M184 461H608" />
+<circle cx="397" cy="253" r="7" fill="#182435" stroke="#182435" stroke-width="2.3"/>
+<circle cx="397" cy="461" r="4" fill="#182435" stroke="#182435" stroke-width="2.3"/>
+<path class="line" d="M608 451h30l11 10 -11 10h-30Z" />
+<text x="665" y="469" font-size="25" text-anchor="start" class="">KEY_VOL+-2</text>
+<text x="119" y="543" font-size="26" text-anchor="middle" class="">J3-4</text>
+<text x="474" y="230" font-size="22" text-anchor="middle" class="dim">TP17</text>
+<path class="line" d="M474 253V534 M184 534H608" />
+<circle cx="474" cy="253" r="7" fill="#182435" stroke="#182435" stroke-width="2.3"/>
+<circle cx="474" cy="534" r="4" fill="#182435" stroke="#182435" stroke-width="2.3"/>
+<path class="line" d="M608 524h30l11 10 -11 10h-30Z" />
+<text x="665" y="542" font-size="25" text-anchor="start" class="">KEY_VOL-2</text>
+<text x="119" y="616" font-size="26" text-anchor="middle" class="">J3-1</text>
+<text x="551" y="230" font-size="22" text-anchor="middle" class="dim">TP16</text>
+<path class="line" d="M551 253V607 M184 607H608" />
+<circle cx="551" cy="253" r="7" fill="#182435" stroke="#182435" stroke-width="2.3"/>
+<circle cx="551" cy="607" r="4" fill="#182435" stroke="#182435" stroke-width="2.3"/>
+<path class="line" d="M608 607v14" />
+<path class="line" d="M608 621v11m-20 0h40m-33 8h26m-19 8h12" />
+<text x="641" y="630" font-size="23" text-anchor="start" class="">GND1</text>
+<path class="line" d="M1320 218V632" />
+<text x="1320" y="176" font-size="25" text-anchor="middle" class="" font-weight="bold">VCC_BT&amp;IO_3.3V-1</text>
+<path class="line" d="M1320 195l-11 23h22Z" style="fill:#182435"/>
+<text x="1046" y="312" font-size="24" text-anchor="end" class="">KEY_PLAY-2</text>
+<path class="line" d="M1061 302h78 M1220 302H1320 M1144 297l66 -34" />
+<circle cx="1139" cy="302" r="7" fill="#fff" stroke="#182435" stroke-width="2.3"/>
+<circle cx="1220" cy="302" r="7" fill="#fff" stroke="#182435" stroke-width="2.3"/>
+<circle cx="1320" cy="302" r="4" fill="#182435" stroke="#182435" stroke-width="2.3"/>
+<text x="1180" y="245" font-size="27" text-anchor="middle" class="" font-weight="bold">S3</text>
+<text x="1377" y="312" font-size="38" text-anchor="start" class="ui" font-weight="bold">Play</text>
+<text x="1046" y="477" font-size="24" text-anchor="end" class="">KEY_VOL+-2</text>
+<path class="line" d="M1061 467h78 M1220 467H1320 M1144 462l66 -34" />
+<circle cx="1139" cy="467" r="7" fill="#fff" stroke="#182435" stroke-width="2.3"/>
+<circle cx="1220" cy="467" r="7" fill="#fff" stroke="#182435" stroke-width="2.3"/>
+<circle cx="1320" cy="467" r="4" fill="#182435" stroke="#182435" stroke-width="2.3"/>
+<text x="1180" y="410" font-size="27" text-anchor="middle" class="" font-weight="bold">S4</text>
+<text x="1377" y="477" font-size="38" text-anchor="start" class="ui" font-weight="bold">Vol+</text>
+<text x="1046" y="642" font-size="24" text-anchor="end" class="">KEY_VOL-2</text>
+<path class="line" d="M1061 632h78 M1220 632H1320 M1144 627l66 -34" />
+<circle cx="1139" cy="632" r="7" fill="#fff" stroke="#182435" stroke-width="2.3"/>
+<circle cx="1220" cy="632" r="7" fill="#fff" stroke="#182435" stroke-width="2.3"/>
+<circle cx="1320" cy="632" r="4" fill="#182435" stroke="#182435" stroke-width="2.3"/>
+<text x="1180" y="575" font-size="27" text-anchor="middle" class="" font-weight="bold">S5</text>
+<text x="1377" y="642" font-size="38" text-anchor="start" class="ui" font-weight="bold">Vol−</text>
+<text x="52" y="711" font-size="22" text-anchor="start" class="dim">J3 SIGNALS   /   GG</text>
+<text x="1550" y="711" font-size="22" text-anchor="end" class="dim">SWITCH CONTACTS   /   SIMPLIFIED</text>
+</svg>

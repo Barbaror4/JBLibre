@@ -1,0 +1,25 @@
+JBL Flip 7 RS   /   COM53   /   30 Dec 2026   /   firmware 0.7.6.0
+Selected whole RX lines in order. Unrelated lines omitted. Times are local capture starts.
+I used 0.4.1 with local 076 and 076b log filters. Both requests used the normal shell.
+
+18:24:35  Bypass request
+user get_ver
+shell> ver=00070600
+app input 0x400020[bt_manager_audio:8159] 0
+[main_input:70] key 0x400020
+sys_event_notify event=63 @ main_input_event_handle:740
+[comm_interface:178] 1
+[dolphin_comm_send_wait_finish:264] OK
+
+18:25:16  Stopped before toggle (host record, no RX lines shown)
+TX escaped   \x08\x08user get_ver\r
+Host error   Unexpected text during line recovery.
+
+18:26:10  Normal request
+user get_ver[bt_manager_audio:8159] 0
+shell> ver=00070600
+app input 0x400020
+[main_input:70] key 0x400020
+sys_event_notify event=62 @ main_input_event_handle:742
+[comm_interface:178] 0
+[dolphin_comm_send_wait_finish:264] OK
